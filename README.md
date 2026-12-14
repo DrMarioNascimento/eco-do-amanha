@@ -1,5 +1,9 @@
 # O Eco do Amanhã · Dragon Games
 
+## Identidade — 14/12/2026
+
+**Studio Dragon Games · Universo MOSAICO** — identidade criativa da família MOSAICO. **Criação e Desenvolvimento:** Prof. Mário César Nascimento, PhD e Osana Melo Nascimento.
+
 ## Disponibilidade e novidades — 24 de outubro de 2026
 
 **O Eco do Amanhã permanece em testes fechados.** A página de apresentação não constitui liberação geral da atividade. A condução e a participação seguem os controles e convites do projeto. A abertura pública do Eita! e dos recursos educacionais do portfólio não altera este estágio nem as condições de uso desta obra.

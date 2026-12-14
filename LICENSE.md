@@ -4,6 +4,13 @@ Copyright © 2026 Mário César Nascimento e Osana Melo Nascimento. Todos os dir
 
 Este arquivo acompanha especificamente **O Eco do Amanhã**, separado do projeto de origem Dragon/MOSAICO. As referências à coleção de jogos descrevem sua origem; a aplicação neste repositório limita-se aos componentes originais aqui presentes. A separação não altera a autoria conjunta nem as condições de terceiros.
 
+
+## Identidade editorial — 14 de dezembro de 2026
+
+**Studio Dragon Games · Universo MOSAICO** — identidade criativa da família MOSAICO. **Criação e Desenvolvimento:** Prof. Mário César Nascimento, PhD e Osana Melo Nascimento.
+
+Esta identificação é exclusivamente editorial. Permanecem os titulares, o escopo, as autorizações, as restrições e os créditos de terceiros definidos neste documento. A marca do estúdio não constitui, por si, nova titularidade ou cessão de direitos.
+
 ## 1. Titularidade declarada
 
 1.1. O **MOSAICO — A Verdade é um Fragmento**, desenvolvido no repositório **Dragon**, é uma criação autoral de **Mário César Nascimento e Osana Melo Nascimento**, que são seus autores e titulares. A manutenção técnica e a publicação pelo perfil `DrMarioNascimento` não alteram a autoria nem transferem direitos a terceiros.
