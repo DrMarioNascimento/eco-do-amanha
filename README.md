@@ -20,6 +20,24 @@ A oficina oferece planta 2D, projeção 3D e alinhamento manual sobre a câmera.
 
 **Histórico** conserva os últimos 90 pareceres por navegador, caso, modalidade e participante. As anotações e a avaliação opcional ficam no aparelho e podem ser exportadas em JSON. Revise o conteúdo antes de compartilhar o arquivo. Limpar os dados do navegador remove o histórico local. As atas anteriores permanecem legíveis na migração.
 
+### Reabrir uma investigação
+
+O primeiro contato depende do personagem. Reabrir a mesma dúvida alterna três pontos de vista. Quem examina objetos pode reconhecer um desvio antes de gastar uma ação. Quem ouve o depoimento com ressalva pode conseguir uma segunda conversa. Quem aceita conferir a sequência ou reproduzir a cena pode comparar o alcance de duas pistas. Os quatro caminhos continuam à disposição e a ocorrência permanece a mesma.
+
+Em **Parecer**, cite o que consultou e escolha **Ainda não dá para concluir**. Para obter crédito, identifique o que as fontes deixam em aberto e peça uma verificação capaz de resolver a dúvida. Reconhecer uma cópia rende um ponto. Demonstrar a insuficiência de duas pistas diferentes rende dois. A conclusão sustentada vale três. Abster-se, errar a verificação ou omitir uma prova decisiva já disponível não pontua nessa opção.
+
+A partir da ressalva assinada, faça a verificação por uma ação. A pista original volta junto com a sua procedência. Na mesma pergunta, você pode recuperar outras fontes compatíveis e as diligências vinculadas a elas. Em perguntas relacionadas, as notas ficam disponíveis para comparação, sem contar como provas.
+
+**No Eco** a troca de papéis da sala conserva as anotações pessoais no mesmo navegador. A retomada reconstitui somente as marcas identificadas como públicas e preserva quem as disse. Marcas antigas sem confirmação do canal ficam de fora.
+
+### Mensagens em O Impostor
+
+Atualizem todas as telas antes de iniciar uma sala. O histórico da mesa em grupo usa o identificador do participante autenticado. As conversas privadas e os anexos são cifrados nos dispositivos antes da gravação. Na Casa, o grupo do serviço recebe uma cópia cifrada por destinatário. O canal geral é público para a sala. Sem chave válida, o aplicativo interrompe o envio privado. Para retomar a conversa, use o mesmo aparelho, perfil e navegador. Apagar os dados locais pode tornar as mensagens antigas inacessíveis.
+
+A consulta solicita somente o canal geral, os próprios envios e os privados destinados àquela conta. Os metadados de entrega continuam no banco. Não há conversão nem exclusão de mensagens antigas. As versões anteriores do aplicativo podem gravar em claro enquanto o servidor aceitar o formato antigo.
+
+O arquivo [firestore-impostor.rules](o-impostor/firestore-impostor.rules) inclui a restrição da caixa de mensagens. O projeto desta versão é `vestchip`. A publicação do site no GitHub Pages não ativa as regras do Firestore. Antes de incorporá-las, comparar com a configuração ativa e testar o bloco de mensagens isoladamente. Com três contas, validar a troca da dupla, a recusa da leitura pela terceira, a recusa do formato privado antigo e a reentrada. Usar dados fictícios nos ensaios. Os testes locais simulam o serviço.
+
 ### Verificação técnica
 
 O comando `node tests/medir-caderno.cjs` executa a C1 adaptada com estratégias determinísticas e gabarito conhecido. O resultado avalia a estrutura das decisões. O teste de câmera usa uma fonte simulada. A avaliação de uso com pessoas e em aparelhos físicos continua separada.

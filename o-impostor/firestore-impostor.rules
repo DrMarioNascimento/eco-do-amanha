@@ -1,0 +1,157 @@
+rules_version = '2';
+
+/* O Impostor · regras do projeto vestchip (17/12/2026).
+   Projeto próprio do caso (um projeto por caso, ver FIREBASE-ISOLAMENTO.md).
+   Revisão de mensagens de 17/12/2026. Modelo de configuração, sem implantação automática.
+   Antes de aplicar, comparar com as regras ativas e testar em ambiente isolado.
+   Incorporar somente o bloco de mensagens se os demais blocos divergirem.
+   Atenção: NÃO usar `firebase deploy` com o firebase.json da raiz, que aponta para o
+   firestore.rules das outras mesas.
+
+   O que a sala guarda:
+   · mosaico/{codigo}             a sala (o gate cria; só o Mestre altera):
+                                  fase, ritmo, oi {p, partida, humanos, papeis}, cap {n, t0Ms}
+   · mosaico/{codigo}/jogadores   um por pessoa (cada um só escreve o seu):
+                                  nome, forma, etapa (último capítulo concluído), resumo (placar)
+   · mosaico/{codigo}/mensagens   as frases prontas e os anexos que um humano manda
+   · mosaico/{codigo}/eventos     sinais da história (o gesto de um portão feito por um humano)
+   Nada se apaga pelo jogo. */
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function emailMestre() {
+      return signedIn() && request.auth.token.email is string && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/config/mestres)
+        && request.auth.token.email in get(/databases/$(database)/documents/config/mestres).data.emails;
+    }
+    function salaPath(id) { return /databases/$(database)/documents/mosaico/$(id); }
+    function sala(id) { return get(salaPath(id)).data; }
+    function existe(id) { return exists(salaPath(id)); }
+    function ativa(id) { return existe(id) && sala(id).ativa == true; }
+    function mestre(id) { return signedIn() && existe(id) && sala(id).mestreUid == request.auth.uid; }
+    function jogador(id) { return signedIn() && exists(/databases/$(database)/documents/mosaico/$(id)/jogadores/$(request.auth.uid)); }
+    function dentro(id) { return mestre(id) || jogador(id); }
+    function camposJogador() {
+      return ['nome','forma','mestre','pronto','papelCognitivo','camadaAcessibilidade','entrouMs','atualizadoEmMs','etapa','resumo'];
+    }
+
+    match /config/mestres { allow read: if signedIn(); allow write: if false; }
+
+    match /mosaico/{id} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if emailMestre() && request.resource.data.mestreUid == request.auth.uid
+        && request.resource.data.ativa == true && request.resource.data.fase == 'sala';
+      allow update: if mestre(id) && request.resource.data.mestreUid == resource.data.mestreUid;
+      allow delete: if false;
+
+      match /jogadores/{uid} {
+        allow read: if dentro(id);
+        /* Entra quem chega enquanto a sala espera; depois do início, só quem já tem lugar volta. */
+        allow create: if signedIn() && uid == request.auth.uid && ativa(id) && sala(id).fase == 'sala'
+          && request.resource.data.keys().hasOnly(camposJogador())
+          && request.resource.data.nome is string && request.resource.data.nome.size() <= 24
+          && (request.resource.data.get('mestre', false) == false || mestre(id));
+        allow update: if signedIn() && uid == request.auth.uid && ativa(id)
+          && request.resource.data.keys().hasOnly(camposJogador())
+          && (request.resource.data.get('mestre', false) == false || mestre(id))
+          && (!request.resource.data.keys().hasAny(['etapa']) || request.resource.data.etapa is int)
+          && (!request.resource.data.keys().hasAny(['resumo']) || request.resource.data.resumo is map);
+        allow delete: if false;
+      }
+
+      match /mensagens/{msg} {
+        // Dentro de /mosaico/{id}. Esta versão substitui integralmente o bloco antigo.
+        // A consulta do cliente usa as três alternativas de naCaixa. O get isolado
+        // também aceita chaves públicas e a continuação de uma foto para o próprio UID.
+        function participante() {
+          return signedIn() && ativa(id) && dentro(id)
+            && sala(id).oi.papeis is map && request.auth.uid in sala(id).oi.papeis;
+        }
+        function naCaixa() {
+          return resource.data.para == 'grupo'
+            || resource.data.para == 'oi-privada-1-' + request.auth.uid
+            || resource.data.de == request.auth.uid;
+        }
+        function idDeChave() {
+          return msg.matches('oi-chave-1-[a-f0-9]{64}-[a-f0-9]{64}');
+        }
+        function chave(m) {
+          let dono = hashing.sha256(m.de).toHexString().lower();
+          return m.para == 'oi-chave-1' && m.cap == 0
+            && msg.matches('oi-chave-1-' + dono + '-[a-f0-9]{64}')
+            && m.keys().hasOnly(['de','ms','slot','para','cap','txt'])
+            && m.txt is string && m.txt.matches('B[A-P][A-Za-z0-9+/]{85}=');
+        }
+        function base(m) {
+          return m.keys().hasAll(['de','ms','slot','para','cap'])
+            && m.de == request.auth.uid && m.para is string
+            && m.ms is int && m.ms > 0 && m.cap is int && m.cap >= 0
+            && m.slot is string && m.slot.matches('[0-9]{2}');
+        }
+        function grupo(m) {
+          return m.para == 'grupo' && msg.matches('[a-zA-Z0-9]{20}')
+            && m.keys().hasOnly(['de','ms','slot','para','txt','anexo','img','cap'])
+            && m.keys().hasAny(['txt','anexo'])
+            && (!('txt' in m) || (m.txt is string && m.txt.size() > 0 && m.txt.size() <= 900))
+            && (!('anexo' in m) || (m.anexo is string && m.anexo.size() > 0 && m.anexo.size() <= 120))
+            && (!('img' in m) || ('anexo' in m && m.img is string && m.img.size() <= 700000
+              && m.img.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}')));
+        }
+        function destino(m, prefixo) {
+          let uid = m.para.replace('^' + prefixo, '');
+          return m.para == prefixo + uid && uid != request.auth.uid && uid in sala(id).oi.papeis;
+        }
+        function cifra(m) {
+          return m.img is string && m.img.size() > 0 && m.img.size() <= 700000
+            && m.img.size() % 4 == 0 && m.img.matches('[A-Za-z0-9+/]+={0,2}');
+        }
+        function privada(m) {
+          return msg.matches('[a-zA-Z0-9]{20}') && destino(m, 'oi-privada-1-')
+            && m.keys().hasOnly(['de','ms','slot','para','cap','txt','img'])
+            && m.txt is string && m.txt.size() <= 40
+            && m.txt.matches('\\["[0-9]{2}","([0-9]{2}|serv)","[A-Za-z0-9+/]{16}",[12]\\]')
+            && cifra(m) && m.img.size() >= 24;
+        }
+        function daMesmaFoto(m) {
+          let principal = msg.replace('-2$', '');
+          let foto = getAfter(/databases/$(database)/documents/mosaico/$(id)/mensagens/$(principal)).data;
+          return foto.de == m.de && foto.slot == m.slot && foto.ms == m.ms && foto.cap == m.cap
+            && foto.para == m.para.replace('^oi-parte-1-', 'oi-privada-1-')
+            && foto.img.size() == 700000 && foto.txt.matches('.*,2\\]');
+        }
+        function segundaParte(m) {
+          return msg.matches('[a-zA-Z0-9]{20}-2') && destino(m, 'oi-parte-1-')
+            && m.keys().hasOnly(['de','ms','slot','para','cap','img'])
+            && cifra(m) && daMesmaFoto(m);
+        }
+
+        allow list: if participante() && naCaixa();
+        allow get: if participante() && (
+          (idDeChave() && (!exists(/databases/$(database)/documents/mosaico/$(id)/mensagens/$(msg))
+            || chave(resource.data)))
+          || naCaixa() || resource.data.para == 'oi-parte-1-' + request.auth.uid);
+        // Rejeita os formatos antigos de privado (número ou 'serv' em para).
+        // A validação criptográfica do conteúdo cifrado cabe aos dispositivos.
+        allow create: if participante() && base(request.resource.data)
+          && (grupo(request.resource.data) || chave(request.resource.data)
+            || privada(request.resource.data) || segundaParte(request.resource.data));
+        allow update, delete: if false;
+      }
+
+      match /eventos/{ev} {
+        allow read: if dentro(id);
+        allow create: if dentro(id) && ativa(id) && request.resource.data.de == request.auth.uid
+          && request.resource.data.keys().hasOnly(['de','ms','tipo','cap','t']);
+        allow update, delete: if false;
+      }
+
+      /* o telão fica para depois (decisão 5); o painel do Mestre já escuta esta coleção */
+      match /telao/{t} { allow read: if dentro(id); allow write: if false; }
+
+      match /{outra}/{doc=**} { allow read, write: if false; }
+    }
+
+    match /{caminho=**} { allow read, write: if false; }
+  }
+}

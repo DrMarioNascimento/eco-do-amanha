@@ -3,7 +3,7 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.17
    SUBSTITUIDO 03/10: import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp } from '…/firebase-firestore.js';
    (entraram onAuthStateChanged e addDoc, para a volta sem formulário e os ganchos do jogo) */
 import { getAuth, GoogleAuthProvider, signInWithPopup, getRedirectResult, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, writeBatch, query, where, or } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
 /* Esta folha é carregada com type="module", e em módulo document.currentScript
    é null: a configuração da página — projeto Firebase, coleção, nome do evento
@@ -416,7 +416,264 @@ async function patchMe(fields){
     return false;
   }
 }
+
+/* O Impostor · mensagens da sala.
+   As regras de mensagens aceitam só de, ms, slot, para, txt, anexo, img e cap.
+   Exigem de == request.auth.uid e proíbem alterações e remoções. A identidade
+   das chaves depende dessas duas garantias. Cada UID publica uma única chave
+   pública por partida. A chave privada permanece não extraível no IndexedDB.
+   Só o canal 'grupo' usa texto aberto. Até a conversa do serviço recebe uma
+   cópia cifrada para cada colega. Remetente, destino, hora e tamanho são visíveis. */
+const salaImpostor=['impostor','carroforte','vestchip'].includes(PROJECT);
+const CHAVE_OI='oi-chave-1', PRIVADA_OI='oi-privada-1', PARTE_OI='oi-parte-1';
+const ECDH_OI={name:'ECDH',namedCurve:'P-256'};
+const LIMITE_OI=700000;
+let canalOI=null;
+
+function exigirOI(ok){if(!ok)throw new Error('Mensagem indisponível.')}
+function bytesOI(s){return new TextEncoder().encode(s)}
+function base64OI(dados){
+  const bytes=new Uint8Array(dados);
+  let s='';
+  for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(s);
+}
+function lerBase64OI(s){
+  exigirOI(typeof s==='string'&&s.length<=2*LIMITE_OI);
+  const raw=atob(s);
+  exigirOI(btoa(raw)===s);
+  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function parLocalOI(id){
+  // Gerar antes de abrir a transação permite consultar e inserir atomicamente
+  // mesmo se outra aba tentar entrar na mesma sala ao mesmo tempo.
+  const novo=await crypto.subtle.generateKey(ECDH_OI,false,['deriveBits']);
+  const banco=await new Promise((resolve,reject)=>{
+    const abrir=indexedDB.open('mosaico-impostor',1);
+    abrir.onupgradeneeded=()=>abrir.result.createObjectStore('chaves');
+    abrir.onsuccess=()=>resolve(abrir.result);
+    abrir.onerror=abrir.onblocked=()=>reject(new Error('Armazenamento indisponível.'));
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=banco.transaction('chaves','readwrite');
+      const tabela=tx.objectStore('chaves'), ler=tabela.get(id);
+      ler.onsuccess=()=>{
+        if(!ler.result){
+          try{tabela.add(novo,id)}catch(e){tx.abort();reject(e)}
+        }
+      };
+      tx.oncomplete=()=>resolve(ler.result||novo);
+      tx.onabort=tx.onerror=()=>reject(new Error('Chaves indisponíveis.'));
+    });
+  }finally{banco.close()}
+}
+function contextoOI(){
+  const oi=room?.oi;
+  return JSON.stringify([PRIVADA_OI,PROJECT,ROOT,CASE_ID,code,room?.criadaEmMs,room?.iniciadaEmMs,oi?.partida,
+    Object.keys(oi?.papeis||{}).sort().map(uid=>[uid,oi.papeis[uid]])]);
+}
+function vigenteOI(c){
+  return !!c&&c===canalOI&&room?.ativa===true&&!!code&&c.uid===auth.currentUser?.uid&&c.contexto===contextoOI();
+}
+async function hashOI(texto){
+  const hash=await crypto.subtle.digest('SHA-256',bytesOI(texto));
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function chaveRefOI(c,uid){
+  // O primeiro hash pode ser conferido pelas regras a partir do UID autenticado.
+  // O segundo muda quando a mesma sala inicia outra partida ou troca os papéis.
+  const dono=await hashOI(uid),id=await hashOI(JSON.stringify([c.contexto,uid]));
+  return doc(c.mensagens,CHAVE_OI+'-'+dono+'-'+id);
+}
+async function anunciarOI(c){
+  exigirOI(vigenteOI(c)&&globalThis.crypto?.subtle&&navigator.onLine!==false);
+  const par=await parLocalOI(JSON.stringify([c.contexto,c.uid]));
+  exigirOI(par.privateKey.extractable===false);
+  const publica=base64OI(await crypto.subtle.exportKey('raw',par.publicKey));
+  const ref=await chaveRefOI(c,c.uid);
+  let s=await getDoc(ref);
+  if(!s.exists()){
+    exigirOI(vigenteOI(c)&&navigator.onLine!==false);
+    try{
+      await setDoc(ref,{de:c.uid,ms:Date.now(),slot:c.eu,para:CHAVE_OI,txt:publica,cap:0});
+      return {privada:par.privateKey,publica};
+    }catch{
+      // Outra aba pode ter registrado a mesma chave durante o primeiro acesso.
+      s=await getDoc(ref);
+    }
+  }
+  const registro=s.data();
+  exigirOI(registro?.de===c.uid&&registro.slot===c.eu&&registro.para===CHAVE_OI&&registro.txt===publica);
+  return {privada:par.privateKey,publica};
+}
+function protegerMensagens(slots,funcionarios=[],aviso=()=>{}){
+  if(!salaImpostor)return Promise.resolve(false);
+  canalOI=null;
+  try{
+    const uid=auth.currentUser?.uid;
+    const porSlot=new Map(),servico=[];
+    for(const [id,papel] of Object.entries(room.oi.papeis)){
+      const numeros=Object.keys(slots).filter(s=>slots[s]===papel);
+      const numero=numeros[0];
+      exigirOI(numeros.length===1&&/^\d{2}$/.test(numero)&&!porSlot.has(numero));
+      porSlot.set(numero,id);
+      if(funcionarios.includes(papel))servico.push(numero);
+    }
+    const eu=[...porSlot.keys()].find(s=>porSlot.get(s)===uid);
+    exigirOI(eu&&room.oi.partida&&room.caseId===CASE_ID&&room.ativa===true);
+    const c=canalOI={uid,eu,porSlot,servico:servico.sort(),aviso,contexto:contextoOI(),
+      mensagens:collection(db,ROOT,code,'mensagens'),pares:new Map()};
+    c.pronto=anunciarOI(c).catch(()=>{
+      if(vigenteOI(c))aviso('Conversa privada indisponível. Confira a conexão e reabra a sala no mesmo navegador. O grupo continua disponível.');
+      return null;
+    });
+    return c.pronto.then(Boolean);
+  }catch{
+    aviso('Os números da mesa mudaram. Reabra a sala para usar as mensagens.');
+    return Promise.resolve(false);
+  }
+}
+async function chaveDaDuplaOI(c,numero){
+  const uid=c.porSlot.get(numero);
+  exigirOI(uid&&uid!==c.uid&&vigenteOI(c));
+  if(c.pares.has(uid))return c.pares.get(uid);
+  const local=await c.pronto;
+  exigirOI(local);
+  const registro=(await getDoc(await chaveRefOI(c,uid))).data();
+  exigirOI(registro?.de===uid&&registro.para===CHAVE_OI&&registro.slot===numero&&registro.txt?.length===88);
+  const raw=lerBase64OI(registro.txt);
+  exigirOI(raw.length===65&&raw[0]===4);
+  const publica=await crypto.subtle.importKey('raw',raw,ECDH_OI,false,[]);
+  const segredo=await crypto.subtle.deriveBits({name:'ECDH',public:publica},local.privada,256);
+  const base=await crypto.subtle.importKey('raw',segredo,'HKDF',false,['deriveKey']);
+  const dupla=[[c.uid,local.publica],[uid,registro.txt]].sort((a,b)=>a[0]<b[0]?-1:1);
+  const chave=await crypto.subtle.deriveKey({
+    name:'HKDF',hash:'SHA-256',salt:bytesOI(c.contexto),info:bytesOI(JSON.stringify(dupla))
+  },base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  c.pares.set(uid,chave);
+  return chave;
+}
+function cifraOI(c,id,m,iv){
+  exigirOI(iv.length===12);
+  const dados=[c.contexto,id,m.de,m.slot,m.para,m.cap,m.ms,m.txt];
+  return {name:'AES-GCM',iv,additionalData:bytesOI(JSON.stringify(dados)),tagLength:128};
+}
+function conteudoOI(m){
+  const dados={};
+  for(const [campo,limite] of [['txt',900],['anexo',120],['img',LIMITE_OI]]){
+    if(m[campo]===undefined)continue;
+    exigirOI(typeof m[campo]==='string'&&m[campo].length<=limite);
+    dados[campo]=m[campo];
+  }
+  exigirOI((dados.txt||dados.anexo)&&(!dados.img||dados.anexo));
+  return dados;
+}
+function destinosOI(c,origem,canal){
+  if(canal==='serv'){
+    exigirOI(c.servico.includes(origem));
+    return c.servico.filter(s=>s!==origem);
+  }
+  exigirOI(c.porSlot.has(canal)&&canal!==origem);
+  return [canal];
+}
+async function enviarMensagemOI(c,dados){
+  try{
+    exigirOI(vigenteOI(c)&&navigator.onLine!==false&&dados.slot===c.eu&&Number.isSafeInteger(dados.cap));
+    const cab={de:c.uid,slot:c.eu,ms:Date.now(),cap:dados.cap},corpo=conteudoOI(dados);
+    const canal=dados.para;
+    if(canal==='grupo')return await addDoc(c.mensagens,{...cab,para:canal,...corpo});
+    const destinos=destinosOI(c,c.eu,canal);
+    if(!destinos.length)return {local:true};
+    const lote=writeBatch(db),texto=bytesOI(JSON.stringify(corpo));
+    let primeiro;
+    for(const destino of destinos){
+      const uid=c.porSlot.get(destino);
+      const chave=await chaveDaDuplaOI(c,destino);
+      const ref=doc(c.mensagens),iv=crypto.getRandomValues(new Uint8Array(12));
+      // Algumas fotos passam do limite de img depois da codificação em base64.
+      // A continuação é gravada no mesmo lote. A autenticação cobre a foto inteira.
+      const partes=Math.ceil(4*Math.ceil((texto.length+16)/3)/LIMITE_OI);
+      exigirOI(partes===1||partes===2);
+      const m={...cab,para:PRIVADA_OI+'-'+uid,txt:JSON.stringify([destino,canal,base64OI(iv),partes])};
+      const cifra=base64OI(await crypto.subtle.encrypt(cifraOI(c,ref.id,m,iv),chave,texto));
+      lote.set(ref,{...m,img:cifra.slice(0,LIMITE_OI)});
+      if(partes===2)lote.set(doc(c.mensagens,ref.id+'-2'),{...cab,para:PARTE_OI+'-'+uid,img:cifra.slice(LIMITE_OI)});
+      if(!primeiro)primeiro=ref;
+    }
+    exigirOI(vigenteOI(c)&&navigator.onLine!==false);
+    await lote.commit();
+    return primeiro;
+  }catch{return null} // Nunca repetir uma mensagem privada como texto aberto.
+}
+async function receberMensagemOI(c,registro){
+  const m=registro.data(),id=registro.id;
+  if(typeof m.para!=='string'||m.para===CHAVE_OI||m.para.startsWith(PARTE_OI+'-'))return null;
+  if(!c.porSlot.has(m.slot)||c.porSlot.get(m.slot)!==m.de)return null;
+  if(!Number.isSafeInteger(m.ms)||!Number.isSafeInteger(m.cap))return null;
+  const cab={id,de:m.de,slot:m.slot,ms:m.ms,cap:m.cap};
+  if(m.para==='grupo')return {...cab,para:'grupo',...conteudoOI(m)};
+  if(!m.para.startsWith(PRIVADA_OI+'-')){
+    // Não reproduzir mensagens privadas de versões que as gravavam em claro.
+    if(m.para===c.eu||(m.para==='serv'&&c.servico.includes(c.eu)))exigirOI(false);
+    return null;
+  }
+  exigirOI(typeof m.txt==='string'&&m.txt.length<=600);
+  const [destino,canal,nonce,partes]=JSON.parse(m.txt);
+  const uid=c.porSlot.get(destino);
+  exigirOI(uid&&m.para===PRIVADA_OI+'-'+uid);
+  if(c.uid!==m.de&&c.uid!==uid)return null;
+  const validos=destinosOI(c,m.slot,canal);
+  exigirOI(validos.includes(destino)&&(partes===1||partes===2));
+  if(c.uid===m.de&&destino!==validos[0])return null;
+  const chave=await chaveDaDuplaOI(c,c.uid===m.de?destino:m.slot);
+  let cifra=m.img;
+  exigirOI(typeof cifra==='string'&&cifra.length<=LIMITE_OI);
+  if(partes===2){
+    const p=(await getDoc(doc(c.mensagens,id+'-2'))).data();
+    exigirOI(p?.de===m.de&&p.slot===m.slot&&p.cap===m.cap&&p.ms===m.ms&&p.para===PARTE_OI+'-'+uid
+      &&typeof p.img==='string'&&p.img.length<=LIMITE_OI);
+    cifra+=p.img;
+  }
+  const texto=await crypto.subtle.decrypt(cifraOI(c,id,m,lerBase64OI(nonce)),chave,lerBase64OI(cifra));
+  const dados=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(texto));
+  return {...cab,para:canal,...conteudoOI(dados)};
+}
+function ouvirMensagensOI(c,cb){
+  if(!vigenteOI(c))return ()=>{};
+  let ativo=true,fila=Promise.resolve(),avisou=false;
+  function falha(){
+    if(ativo&&vigenteOI(c)&&!avisou){
+      avisou=true;
+      c.aviso('Uma mensagem não pôde ser verificada. Peça a quem enviou que atualize a página e tente de novo.');
+    }
+  }
+  // As outras conversas ficam fora da consulta. Chaves e continuações são
+  // buscadas pelo ID somente ao processar uma mensagem desta dupla.
+  const consulta=query(c.mensagens,or(
+    where('para','==','grupo'),
+    where('para','==',PRIVADA_OI+'-'+c.uid),
+    where('de','==',c.uid)
+  ));
+  const parar=onSnapshot(consulta,s=>{
+    const novos=s.docChanges().filter(d=>d.type==='added');
+    fila=fila.then(async()=>{
+      const lista=[];
+      for(const item of novos){
+        if(!ativo||!vigenteOI(c))return;
+        try{
+          const m=await receberMensagemOI(c,item.doc);
+          if(m)lista.push(m);
+        }catch{falha()}
+      }
+      if(ativo&&vigenteOI(c)&&lista.length)cb(lista);
+    }).catch(falha);
+  },()=>{if(ativo&&vigenteOI(c))c.aviso('A conexão com as mensagens caiu. Reabra a sala para recebê-las.')});
+  return ()=>{ativo=false;parar()};
+}
+
 window.DragonSala={
+  protegerMensagens,
   acao(cfg){acaoMestre=cfg&&cfg.rotulo?cfg:null;alertaSala();atualizarSalaPersistente();},
   patchMe,
   telaoPronto,
@@ -435,8 +692,12 @@ window.DragonSala={
   get jogadores(){return players},
   atualizarEu(campos){const u=auth.currentUser;if(!code||!u)return Promise.resolve(false);return updateDoc(playerRef(code,u.uid),{...campos,atualizadoEmMs:Date.now()}).then(()=>true,e=>{console.warn('MOSAICO: atualizarEu',e);return false})},
   atualizarSala(campos){if(!code||role!=='master')return Promise.resolve(false);return updateDoc(roomRef(code),campos).then(()=>true,e=>{console.warn('MOSAICO: atualizarSala',e);return false})},
-  adicionar(colecao,dados){const u=auth.currentUser;if(!code||!u)return Promise.resolve(null);return addDoc(collection(db,ROOT,code,colecao),{...dados,de:u.uid,ms:Date.now()}).catch(e=>{console.warn('MOSAICO: adicionar',e);return null})},
-  ouvirColecao(colecao,cb){if(!code)return()=>{};return onSnapshot(collection(db,ROOT,code,colecao),s=>cb(s.docChanges().filter(c=>c.type==='added').map(c=>({id:c.doc.id,...c.doc.data()}))),e=>console.warn('MOSAICO: ouvirColecao',e))},
+  adicionar(colecao,dados){
+    if(salaImpostor&&colecao==='mensagens')return enviarMensagemOI(canalOI,dados);
+    const u=auth.currentUser;if(!code||!u)return Promise.resolve(null);return addDoc(collection(db,ROOT,code,colecao),{...dados,de:u.uid,ms:Date.now()}).catch(e=>{console.warn('MOSAICO: adicionar',e);return null})},
+  ouvirColecao(colecao,cb){
+    if(salaImpostor&&colecao==='mensagens')return ouvirMensagensOI(canalOI,cb);
+    if(!code)return()=>{};return onSnapshot(collection(db,ROOT,code,colecao),s=>cb(s.docChanges().filter(c=>c.type==='added').map(c=>({id:c.doc.id,...c.doc.data()}))),e=>console.warn('MOSAICO: ouvirColecao',e))},
   aoMudar(cb){ouvintes.push(cb)},
 };
 const ouvintes=[];

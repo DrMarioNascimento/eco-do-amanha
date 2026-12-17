@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="../investigar.js?v=20261217-r5"></script>
+<script src="../investigar.js?v=20261217-r6"></script>
 <style>
 .acervo-eco{padding:12px;border-radius:14px;border:1px solid #427483;background:#071823;margin:8px 0 14px;color:#def5ff;font:15px/1.5 var(--sans);overflow-wrap:anywhere}
 .acervo-eco summary{cursor:pointer;min-height:44px;align-content:center;color:#91e6ea;font-weight:700}
@@ -1307,7 +1307,13 @@ var EU_PAPEL = MP ? MPCFG.papel : (TESTE && P.humanos.indexOf(Q.get('papel')) >=
 var HUM = {}; (MP ? MPCFG.hum : (TESTE && Q.get('humsim') === '1' ? P.humanos : [EU_PAPEL])).forEach(function (c) { HUM[c] = true; });  /* humsim: só no teste, simula os outros humanos da mesa (que não mandam nada) */
 var CTX = { eu: EU_PAPEL };
 var PRESENTES = P.elenco;
-if (!GRUPO || MP) window.MosaicoCaso?.iniciar({modo:'impostor',id:PARTIDA,variante:P.I,pessoa:MP ? EU_PAPEL : VP.montar(PARTIDA, {humanos:HUMANOS}).humanos[0],rodada:PARTIDA + (voltaEco ? '|vista' + voltaEco : ''),peso:P.peso,atraso:P.atraso,maquete:function(){abrirMaquete()},liberada:function(){return !!(PECAS||[]).find(p=>p.id==='maquete'&&p.aberta)},capitulo:function(){return capitulo||0;}});
+function abrirCadernoEco() {
+  window.MosaicoCaso?.iniciar({modo:'impostor',id:PARTIDA,variante:P.I,pessoa:pessoaCaderno(),personagem:EU_PAPEL,
+    rodada:PARTIDA + (MP ? '|'+SALA : voltaEco ? '|vista'+voltaEco : ''),
+    peso:P.peso,atraso:P.atraso,maquete:function(){abrirMaquete()},
+    liberada:function(){return !!(PECAS||[]).find(p=>p.id==='maquete'&&p.aberta)},capitulo:function(){return capitulo||0;}});
+}
+if (!GRUPO) abrirCadernoEco();
 /* Bem-vindo / Bem-vinda: a forma do seu personagem vem da sua escolha (no grupo, da tela da
    sala; no solo, da capa); a dos outros, a mesma em todos os aparelhos (sorteio pela semente,
    ou a escolha de cada humano da mesa). Fixada uma vez, antes de qualquer texto da história. */
@@ -1373,7 +1379,7 @@ function janela(rot, txt, depois) {
   $('#janelaRot').textContent = rot; $('#janela').hidden = false; var completar = digitar($('#janelaTxt'), txt, 12);
   $('#janelaOk').onclick = function () { completar(); $('#janela').hidden = true; if (depois) depois(); var prox = filaJanelas.shift(); if (prox) setTimeout(function () { janela(prox[0], prox[1], prox[2]); }, 250); };
 }
-function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);/* o aviso nasce logo abaixo das abas (não cobre a aba que ele aponta) e empilha se já houver outro */try{var oo=document.querySelector('.orelhas'),ro=oo&&oo.getBoundingClientRect(),y=(ro&&ro.height&&ro.bottom>0&&ro.bottom<innerHeight*.5)?ro.bottom+8:110;Array.prototype.forEach.call(document.querySelectorAll('.toast'),function(o){if(o!==d){var r=o.getBoundingClientRect();if(r.height&&r.bottom+6>y)y=r.bottom+6}});d.style.top=Math.round(y)+'px'}catch(e){} setTimeout(function () { d.remove(); }, 2600); }
+function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role','status'); d.textContent = t; document.body.appendChild(d);/* o aviso nasce logo abaixo das abas (não cobre a aba que ele aponta) e empilha se já houver outro */try{var oo=document.querySelector('.orelhas'),ro=oo&&oo.getBoundingClientRect(),y=(ro&&ro.height&&ro.bottom>0&&ro.bottom<innerHeight*.5)?ro.bottom+8:110;Array.prototype.forEach.call(document.querySelectorAll('.toast'),function(o){if(o!==d){var r=o.getBoundingClientRect();if(r.height&&r.bottom+6>y)y=r.bottom+6}});d.style.top=Math.round(y)+'px'}catch(e){} setTimeout(function () { d.remove(); }, 2600); }
 function liberarAba(a) { var o = document.querySelector('[data-aba="' + a + '"]'); o.classList.remove('muda'); o.classList.add('nasce'); setTimeout(function () { o.classList.remove('nasce'); }, 3400); }
 function glow(a, on) { var o = document.querySelector('[data-aba="' + a + '"]'); if (o) o.classList.toggle('glow', !!on); }
 
@@ -1382,16 +1388,26 @@ var MSGS = {}, seqMsg = 0, marcas = [], MAX_MARCAS = 3, treinoMarca = false, ens
 function idMsg(m) { if (!m._id) { m._id = ++seqMsg; MSGS[m._id] = m; } return m._id; }
 function limpo(h) { var d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').trim(); }
 function marcasDoCap(c) { return marcas.filter(function (x) { return x.cap === c; }); }
+
+// Sem origem explícita, uma marca antiga poderia ser de uma conversa particular.
+function marcasPublicas(lista) {
+  return (Array.isArray(lista) ? lista : []).filter(function (x) {
+    return x && x.canal === 'grupo' && Number.isInteger(x.cap) && x.cap > 0 &&
+      typeof x.quem === 'string' && typeof x.txt === 'string';
+  });
+}
 function alternarMarca(id) {
   var m = MSGS[id]; if (!m) return;
   if (m.marca) { m.marca = false; marcas = marcas.filter(function (x) { return x.id !== id; }); toast('Fala desmarcada.'); }
   else {
     if (marcasDoCap(capitulo).length >= MAX_MARCAS) { toast('Você já marcou ' + MAX_MARCAS + ' falas. Desmarque uma na aba Nota.'); return; }
-    m.marca = true; marcas.push({ id: id, cap: capitulo, quem: m.sis ? 'Narrador' : (m.de === EU ? 'Você' : '···' + m.de), txt: limpo(m.sis || m.txt) });
+    m.marca = true; marcas.push({ id:id, cap:capitulo, canal:grupo.includes(m) ? 'grupo' : 'privada', de:m.de || null, quem: m.sis ? 'Narrador' : (m.de === EU ? 'Você' : '···' + m.de), txt: limpo(m.sis || m.txt) });
     if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
     if (treinoMarca) { treinoMarca = false; liberarAba('suspeitos'); glow('suspeitos', true);
       janela('FALA MARCADA', 'Pronto: a fala ganhou um alfinete 📌 e foi para a aba Nota, em “Falas marcadas”. Toque e segure de novo para desmarcar. No prólogo é treino: a marcação some quando o Capítulo 1 começar.'); }
-    else toast('Fala marcada 📌 (' + marcasDoCap(capitulo).length + ' de ' + MAX_MARCAS + ')');
+    else toast(marcas[marcas.length-1].canal === 'grupo'
+      ? 'Fala marcada 📌 (' + marcasDoCap(capitulo).length + ' de ' + MAX_MARCAS + ')'
+      : 'Fala particular marcada. Ela sai da Nota ao recarregar.');
   }
   pintarGrupo(); if (abertaPriv) pintarConv(); if (aba === 'suspeitos') pintarSusp();
 }
@@ -1439,7 +1455,8 @@ function falar(id, txt) { if (!sistema(id)) return; postar({ de: SLOT_DE[id], tx
 function suaFala(txt) { postar({ suaFala: txt }); }
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-dizer]'); if (!b) return; var m = MSGS[+b.dataset.dizer]; if (!m || m.dita) return;
-  m.dita = true; var msg = { de: EU, txt: m.suaFala, h: hora() }; grupo.push(msg); pintarGrupo(); mpEnviar(msg, 'grupo'); falasDitas++;
+  var msg={de:EU,txt:m.suaFala,h:hora()};
+  mpEnviar(msg,'grupo',function(){m.dita=true;falasDitas++;pintarGrupo()},true);
 });
 var falasDitas = 0;
 
@@ -1455,12 +1472,15 @@ function pintarListaPriv() {
   var total = fs.reduce(function (a, f) { return a + (privadas[f] ? privadas[f].nao : 0); }, 0);
   $('#nPriv').hidden = !total; $('#nPriv').textContent = total; glow('privadas', total > 0 && aba !== 'privadas');
 }
-function abrirPriv(f) {
+function abrirPriv(f){
+  if(!NUMEROS.includes(f) || f===EU)return;
+  if(f!==abertaPriv)$('#respPriv').hidden=true;
+
   if (!privadas[f]) privadas[f] = { nao: 0, msgs: [] }; abertaPriv = f; privadas[f].nao = 0; $('#listaPriv').hidden = true; $('#convPriv').hidden = false;
   $('#convNome').innerHTML = nomeDe(f); $('#convAvatar').innerHTML = SIL; $('#convNome').style.color = CORES[f]; pintarConv(); pintarListaPriv();
 }
 function pintarConv() {var posLeitura=posicaoLeitura($('#chatPriv'),abertaPriv); var el = $('#chatPriv'); el.innerHTML = privadas[abertaPriv].msgs.map(bolha).join('') || '<div class="dia">CONVERSA PRIVADA</div>'; restaurarLeitura(el,posLeitura); }
-$('#voltarPriv').onclick = function () { abertaPriv = null; $('#convPriv').hidden = true; $('#listaPriv').hidden = false; pintarListaPriv(); };
+$('#voltarPriv').onclick=function(){$('#respPriv').hidden=true; abertaPriv = null; $('#convPriv').hidden = true; $('#listaPriv').hidden = false; pintarListaPriv(); };
 function chegaPrivada(id, txt) {
   if (!sistema(id)) return; var f = SLOT_DE[id]; if (!privadas[f]) privadas[f] = { nao: 0, msgs: [] };
   privadas[f].msgs.push({ de: f, txt: txt, h: hora() }); privadas[f].ordem = ++ordemPriv;
@@ -1480,11 +1500,18 @@ document.querySelectorAll('.orelha').forEach(function (o) { o.onclick = function
 var TXT_ENVIOS = 'Cada capítulo você tem 3 envios (o ✉ no alto). Cada mensagem ou anexo que você manda gasta 1. Você decide se quer compartilhar. Há envios extras escondidos nas peças: cada um achado vale +1. As suas falas da história (o cartão dourado) não gastam envio.';
 var avisouLivre = false, enviosExtras = 0, enviosNoCap = 0, enviadosTotal = 0;
 function pintarEnvios() { $('#envios').textContent = envios; }
+function podeEnviar() {
+  if(capitulo && capituloFechado[capitulo]){toast('O capítulo fechou.');return false}
+  if(capitulo && envios<=0){toast('Sem envios neste capítulo.');return false}
+  return true;
+}
 function gastarEnvio() {
-  if (capitulo === 0) { if (!avisouLivre) { avisouLivre = true; toast('No prólogo, mandar é livre: é treino.'); } enviadosTotal++; return true; }
-  if (capituloFechado[capitulo]) { toast('O capítulo fechou.'); return false; }
-  if (envios <= 0) { toast('Sem envios neste capítulo.'); return false; }
-  envios--; enviosNoCap++; enviadosTotal++; pintarEnvios(); return true;
+  enviadosTotal++;
+  if(!capitulo) {
+    if(!avisouLivre){avisouLivre=true;toast('No prólogo, mandar é livre. É um treino.')}
+    return;
+  }
+  envios--;enviosNoCap++;pintarEnvios();
 }
 function achouEnvio() {
   if (capitulo === 0) enviosExtras++; envios++; pintarEnvios(); var p = $('#enviosPill'); p.classList.add('nasce'); setTimeout(function () { p.classList.remove('nasce'); }, 2400);
@@ -1501,16 +1528,18 @@ $('#veu').onclick = function (e) { if (e.target.id === 'veu') fecharFolha(); };
 function guardar(it) { if (INVENTARIO.some(function (x) { return x.nome === it.nome; })) return; INVENTARIO.push(it); toast('Guardado no inventário: ' + it.nome.toLowerCase()); }
 document.querySelectorAll('[data-anexo]').forEach(function (b) {
   b.onclick = function () {
-    var destino = b.dataset.anexo;
+    var para=destinoDaConversa(b.dataset.anexo==='grupo');
     folha('<h2>Inventário</h2><p class="sub">“Ver” abre o item. “Anexar” manda na conversa e gasta 1 envio' + (capitulo === 0 ? ' (no prólogo, é livre)' : '') + '.</p>' +
       (INVENTARIO.length ? '' : '<p class="sub">Nada ainda. O que você achar nas peças aparece aqui.</p>') +
       INVENTARIO.map(function (it, i) { return '<div class="item"><span style="font-size:24px">' + it.ico + '</span><span style="flex:1"><b>' + it.nome + '</b><span>' + it.desc + '</span></span>' + (it.img ? '<button class="mini" data-ver-it="' + i + '">Ver</button>' : '') + '<button class="mini ok" data-it="' + i + '">Anexar</button></div>'; }).join(''));
     document.querySelectorAll('[data-ver-it]').forEach(function (x) { x.onclick = function () { var it = INVENTARIO[+x.dataset.verIt]; verDocumento(it.nome, it.img); }; });
     document.querySelectorAll('[data-it]').forEach(function (x) {
       x.onclick = function () {
-        if (!gastarEnvio()) return; var it = INVENTARIO[+x.dataset.it], m = { de: EU, anexo: it.nome, img: it.img, h: hora() };
-        if (destino === 'grupo') { grupo.push(m); pintarGrupo(); mpEnviar(m, 'grupo'); } else { privadas[abertaPriv].msgs.push(m); privadas[abertaPriv].ordem = ++ordemPriv; pintarConv(); pintarListaPriv(); mpEnviar(m, abertaPriv); responderPrivada(abertaPriv, null); }
-        fecharFolha();
+        var it=INVENTARIO[+x.dataset.it], m={de:EU,anexo:it.nome,img:it.img,h:hora()};
+        mpEnviar(m,para,function(){
+          if(x.isConnected)fecharFolha();
+          if(para!=='grupo')responderPrivada(para,null);
+        });
       };
     });
   };
@@ -2514,13 +2543,16 @@ function responderPrivada(f, txt) { var c = ID_DE[f]; if (!sistema(c)) return; s
 document.querySelectorAll('[data-respostas]').forEach(function (b) {
   b.onclick = function () {
     var id = b.dataset.respostas, el = $('#' + id); if (!el.hidden) { el.hidden = true; return; }
+    var para=destinoDaConversa(id==='respGrupo');
     var lista = id === 'respGrupo' ? chipsGrupo() : chipsPriv();
     el.innerHTML = lista.map(function (t) { return '<button class="chip">' + t + '</button>'; }).join(''); el.hidden = false;
     el.querySelectorAll('.chip').forEach(function (c) {
       c.onclick = function () {
-        if (!gastarEnvio()) return; var txt = c.textContent, m = { de: EU, txt: txt, h: hora() }; el.hidden = true;
-        if (id === 'respGrupo') { grupo.push(m); pintarGrupo(); mpEnviar(m, 'grupo'); replicaGrupo(txt); }
-        else { var f = abertaPriv; privadas[f].msgs.push(m); privadas[f].ordem = ++ordemPriv; pintarConv(); pintarListaPriv(); mpEnviar(m, f); responderPrivada(f, txt); }
+        var m={de:EU,txt:c.textContent,h:hora()};
+        mpEnviar(m,para,function(){
+          if(c.isConnected)el.hidden=true;
+          if(para==='grupo')replicaGrupo(m.txt);else responderPrivada(para,m.txt);
+        });
       };
     });
   };
@@ -2658,9 +2690,14 @@ var chaveEco = 'vci:retomada:2:' + JSON.stringify([SALA,PARTIDA,EU_PAPEL,HUMANOS
 var estadoEco = null, terminouEco = false, descarteEco = false;
 try {
   estadoEco = JSON.parse(sessionStorage.getItem(chaveEco) || 'null');
+  if (estadoEco) {
+    estadoEco.marcas = marcasPublicas(estadoEco.marcas);
+    // Remover da sessão também as marcas de origem incerta da versão anterior.
+    sessionStorage.setItem(chaveEco, JSON.stringify(estadoEco));
+  }
 } catch (_) {}
 function salvar(x) {
-  if (descarteEco || !capitulo || (GRUPO && !MP)) return;
+  if (descarteEco || !capitulo || (GRUPO && !mpUid)) return;
   if (x && x.codigo) terminouEco = true;
   try {
     sessionStorage.setItem(chaveEco,JSON.stringify({
@@ -2668,7 +2705,7 @@ function salvar(x) {
       fechado:!!capituloFechado[capitulo], esperando:mpEsperando,
       respostas:respostas, apostas:apostas, argumentos:argumentos, estilo:ESTILO, anterior:FARO_ANT,
       fontes:fontesEco, leituras:leiturasEco, consultas:consultasEco, ata:ataEco, notas:notas,
-      rota:rotaRevelada, verdades:verdades, marcas:marcas, suspeita:suspeita, rotulo:rotulo,
+      rota:rotaRevelada, verdades:verdades, marcas:marcasPublicas(marcas), suspeita:suspeita, rotulo:rotulo,
       pecas:ESTADO_PECA, envios:envios, usados:enviosNoCap, extras:enviosExtras, falas:falasDitas,
       chaves:CHAVES, abertos:ABERTOS, achados:ACHADOS, objetos:ITENS_OBJ,
       palpite:apostaAtual(), forma:P.formas[EU_PAPEL],
@@ -2714,9 +2751,13 @@ function restaurarEco(n) {
   fontesEco = d.fontes || {}; leiturasEco = d.leituras || {}; ataEco = d.ata || {}; consultasEco = d.consultas || 0;
   rotulo = d.rotulo; notas = d.notas; suspeita = d.suspeita; verdades = d.verdades; rotaRevelada = d.rota;
   INVENTARIO = (d.inventario||[]).map(function (x) {return {ico:'📎',nome:seguroEco(x.nome),desc:seguroEco(x.desc),img:''};});
+  // Manter a autoria das mensagens do Grupo. Somente a narração recebe "sis".
+  d.marcas = marcasPublicas(d.marcas).filter(function (x) {
+    return NUMEROS.includes(x.de) || (x.de === null && x.quem === 'Narrador');
+  });
   d.marcas.forEach(function (x) {
-    var m = {sis:seguroEco(x.txt),marca:true, digitada:true};
-    x.id = idMsg(m); grupo.push(m);
+    var m = x.de === null ? {sis:seguroEco(x.txt),digitada:true} : {de:x.de,txt:seguroEco(x.txt)};
+    m.marca = true; x.id = idMsg(m); grupo.push(m);
   });
   Object.keys(respostas).forEach(function (c) { PERGS[c] = VP.perguntas(P,+c,CTX); });
   CHAVES = d.chaves; ABERTOS = d.abertos; ACHADOS = d.achados; ITENS_OBJ = d.objetos;
@@ -2959,7 +3000,7 @@ function mostrarPlacar() {
     return '<div class="debate-fala"><b>' + q.pergunta + '</b><br>Certa: ' + certa + '<br>Sua: ' + sua + ' ' + (r && r.certa ? '✓' : '✗') + ' <span style="color:#efc878">(' + fmt(pt.pts) + ' de ' + fmt(pt.max) + ')</span></div>'; }).join('');
   var veredito = R.parecer.texto;
   if (!resumoCaderno && window.MosaicoCaso) resumoCaderno = window.MosaicoCaso.fecharPartida();
-  var blocoCaderno = resumoCaderno ? '<h2>Caderno de provas</h2><p class="lede">' + seguroEco(resumoCaderno.parecer || resumoCaderno.estado) +
+  var blocoCaderno = resumoCaderno ? '<h2>Caderno de provas</h2><p class="lede">' + seguroEco(resumoCaderno.parecer || ({limite:'Limite demonstrado',pendente:'Conclusão suspensa'})[resumoCaderno.estado] || resumoCaderno.estado) +
     ' · ' + seguroEco(resumoCaderno.rota || 'rota aberta') + ' · ' + seguroEco(resumoCaderno.pontos || 0) + ' pontos de investigação à parte.</p>' : '';
   var argTxt = R.args.map(function (x) { return '<p class="lede">Cap. ' + x.cap + ': ' + rotuloDe(x.a.quem) + ' não pode ter feito o percurso porque ' + x.a.pista.txt.replace(/^./, function (c) { return c.toLowerCase(); }).replace(/\.$/, '') + '. <b>' + (x.p > 0 ? '+1, válido' : (x.p < 0 ? '−1: era o impostor' : '0: a prova não o exclui')) + '</b></p>'; }).join('');
   var certas = 0, feitas = 0, apNoImp = 0, apFeitas = 0;
@@ -3060,19 +3101,107 @@ $('#abPular').onclick = function () { comForma(function () { if (fimAb) fimAb();
    humanos (frases prontas, falas do próprio personagem e anexos) e o placar. */
 var mpCapAplicado = 0, mpEsperando = null, mpAvancando = {}, mpInicio = Date.now(), mpUid = '', mpLigado = false, mpFinalizado = false, mpMeuResumo = null, mpNomes = {}, mpPassouPrologo = false;
 function mpSala() { return window.DragonSala || null; }
+function uidDaMesa() {
+  var sala=mpSala();
+  return sala?.uid || sala?.auth?.currentUser?.uid || '';
+}
+function pessoaCaderno() {
+  return MP ? 'uid:'+mpUid : VP.montar(PARTIDA,{humanos:HUMANOS}).humanos[0];
+}
+var distribuicao;
+function mesmaMesa(room) {
+  var sala=mpSala(), papeis=room?.oi?.papeis;
+  return mpLigado && !!mpUid && uidDaMesa()===mpUid && (!sala.codigo || sala.codigo===SALA) &&
+    (!room?.oi?.partida || room.oi.partida===PARTIDA) && !!papeis &&
+    Object.keys(papeis).length===Object.keys(distribuicao).length &&
+    Object.keys(distribuicao).every(function (id) { return papeis[id]===distribuicao[id]; });
+}
 function mpHumanos(room, players) { var pp = room && room.oi && room.oi.papeis || {}; return (players || []).filter(function (p) { return pp[p.id]; }); }
-function mpImagem(url, cb) { if (!url) { cb(''); return; } if (/^data:/.test(url)) { cb(url); return; } try { fetch(url).then(function (r) { return r.blob(); }).then(function (b) { var fr = new FileReader(); fr.onload = function () { cb(String(fr.result)); }; fr.onerror = function () { cb(''); }; fr.readAsDataURL(b); }).catch(function () { cb(''); }); } catch (e) { cb(''); } }
-function mpEnviar(m, para) {
-  if (!MP || !mpLigado) return; if (para !== 'grupo' && !HUM_SLOT[para]) return;
-  var d = { slot: EU, para: para, cap: capitulo }; if (m.txt) d.txt = String(m.txt).slice(0, 900);
-  if (m.anexo) { d.anexo = String(m.anexo).slice(0, 120); mpImagem(m.img, function (img) { if (img && img.length <= 700000) d.img = img; mpSala().adicionar('mensagens', d); }); return; }
-  mpSala().adicionar('mensagens', d);
+// O inventário inclui plantas e documentos em SVG local. A outra ponta só
+// recebe imagens estáticas, inclusive quando a origem é um blob: desta aba.
+function imagemDeMensagem(img) {
+  return typeof img==='string' && img.length<=700000 &&
+    /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(img);
+}
+async function mpImagem(url) {
+  if(imagemDeMensagem(url))return url;
+  var foto=new Image();
+  foto.src=url;
+  await foto.decode();
+  if(!foto.naturalWidth || !foto.naturalHeight)return '';
+  var tela=document.createElement('canvas');
+  for(var lado of [1600,1200,900]){
+    var escala=lado/Math.max(foto.naturalWidth,foto.naturalHeight);
+    tela.width=Math.max(1,Math.round(escala*foto.naturalWidth));
+    tela.height=Math.max(1,Math.round(escala*foto.naturalHeight));
+    tela.getContext('2d').drawImage(foto,0,0,tela.width,tela.height);
+    var img=tela.toDataURL('image/webp',0.91);
+    if(imagemDeMensagem(img))return img;
+  }
+  return '';
+}
+// Fixar o destino ao abrir a lista. Mudar de conversa nunca redireciona um rascunho.
+function destinoDaConversa(grupoAberto) {
+  return grupoAberto ? 'grupo' : abertaPriv;
+}
+var enviando=false;
+async function mpEnviar(m,para,confirmar,livre) {
+  if(enviando){toast('Aguarde a confirmação do envio anterior.');return}
+  if(!livre && !podeEnviar())return;
+  var particular=para!=='grupo';
+  if(particular && (!para || para===EU || !privadas[para] || para!==abertaPriv)){
+    toast('Escolha novamente a conversa privada.');return;
+  }
+  var cap=capitulo;
+  var sala=mpSala();
+  if(MP && (!mesmaMesa(sala?.sala) || sala.sala.ativa===false)){
+    toast('Recarregue a página para confirmar os papéis da mesa.');return;
+  }
+  if(MP && (!particular || HUM_SLOT[para])) {
+    if(para!=='grupo' && typeof sala.protegerMensagens!=='function'){
+      toast('Envio indisponível. Recarregue a página para reconectar.');return;
+    }
+    enviando=true;
+    var demora=setTimeout(function(){toast('Aguardando confirmação da sala…')},1800);
+    try {
+      var d={slot:EU,para:para,cap:cap};
+      if(m.txt)d.txt=String(m.txt).slice(0,900);
+      if(m.anexo){
+        d.anexo=String(m.anexo).slice(0,120);
+        if(m.img){
+          var img=await mpImagem(m.img);
+          if(!img){
+            toast('Não foi possível preparar a imagem. Envio preservado.');return;
+          }
+          d.img=img;
+        }
+      }
+      if(!mesmaMesa(sala.sala) || sala.sala.ativa===false || cap!==capitulo ||
+          !(await sala.adicionar('mensagens',d)) || !mesmaMesa(sala.sala)) {
+        toast('Envio sem confirmação. Confira a conexão e tente de novo.');return;
+      }
+    } catch(_) {
+      toast('Falha no envio. Confira a conexão e tente de novo.');return;
+    } finally {clearTimeout(demora);enviando=false}
+  }
+  if(!livre && cap===capitulo)gastarEnvio();
+  if(particular){
+    privadas[para].msgs.push(m); privadas[para].ordem=++ordemPriv;
+    if(abertaPriv===para)pintarConv();
+    pintarListaPriv();
+  }else{
+    grupo.push(m);
+    pintarGrupo();
+  }
+  if(confirmar && cap===capitulo)confirmar();
 }
 function mpRecebeMsgs(lista) {
   lista.sort(function (a, b) { return (a.ms || 0) - (b.ms || 0); }).forEach(function (m) {
     if (m.de === mpUid || (m.ms || 0) < mpInicio - 3000) return;
-    var de = m.slot; if (!de || !HUM_SLOT[de] || de === EU) return;
-    var b = { de: de, h: hora() }; if (m.txt) b.txt = seguroEco(m.txt); if (m.anexo) { b.anexo = seguroEco(m.anexo).replace(/"/g,'&quot;'); if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.img||'')) b.img = m.img; }
+    var de=m.slot;
+    if(!mesmaMesa(mpSala()?.sala) || !de || !HUM_SLOT[de] || de===EU ||
+        distribuicao[m.de]!==HUM_SLOT[de] || (m.para!=='grupo' && !mpSala().protegerMensagens))return;
+    var b = { de: de, h: hora() }; if (m.txt) b.txt = seguroEco(m.txt); if (m.anexo) { b.anexo = seguroEco(m.anexo).replace(/"/g,'&quot;'); if(imagemDeMensagem(m.img))b.img=m.img; }
     if (m.para === 'grupo') { grupo.push(b); if (aba === 'grupo') pintarGrupo(); else glow('grupo', true); if (m.txt && m.cap === capitulo && chipsDe(ID_DE[de]).indexOf(m.txt) >= 0) replicaGrupo(m.txt); }
     else if (m.para === EU) { if (!privadas[de]) privadas[de] = { nao: 0, msgs: [] }; privadas[de].msgs.push(b); privadas[de].ordem = ++ordemPriv; if (!(aba === 'privadas' && abertaPriv === de)) privadas[de].nao++; if (abertaPriv === de) pintarConv(); pintarListaPriv(); }
   });
@@ -3146,7 +3275,20 @@ function mpPintarPodio() {
   el.innerHTML = degrau(2) + degrau(1) + degrau(3);
   var f = $('#mpPodioFalta'); if (f) f.textContent = Dd.falta > 0 ? 'Aguardando ' + Dd.falta + (Dd.falta > 1 ? ' jogadores' : ' jogador') + ' terminar a acusação.' : '';
 }
-function mpIniciar(d) { mpUid = mpSala().uid; mpLigado = true; mpSala().ouvirColecao('mensagens', mpRecebeMsgs); mpSala().aoMudar(function (room, players) { mpChecar(room, players); if (mpFinalizado) mpPintarPlacar(); }); mpChecar(d.room, d.players || mpSala().jogadores); }
+function mpIniciar(d) {
+  mpUid=uidDaMesa(); mpLigado=true;
+  distribuicao=Object.assign({},d.room.oi.papeis);
+  abrirCadernoEco();
+  mpSala().protegerMensagens?.(Object.assign({},HUM_SLOT,{[EU]:EU_PAPEL}),[],toast);
+  mpSala().ouvirColecao('mensagens', mpRecebeMsgs);
+  mpSala().aoMudar(function(room,players){
+    if(!mesmaMesa(room)){
+      mpLigado=false;
+      $('#voltarPriv').click(); fecharFolha();
+      mpFaixa('A distribuição dos papéis mudou. Recarregue a página antes de enviar mensagens.');
+      return;
+    }
+    mpChecar(room, players); if (mpFinalizado) mpPintarPlacar(); }); mpChecar(d.room, d.players || mpSala().jogadores); }
 /* o sorteio da sala, no celular do Mestre: a partida pela semente, os personagens humanos
    pelo próprio montar (quem passou o acesso e quem parece culpado primeiro, Guia técnico);
    nunca o impostor. */
@@ -3172,7 +3314,7 @@ if (GRUPO && !MP) window.DragonSalaAntesDeIniciar = function (ctx) {
 function vciCarregarSala() {
   if (vciCarregarSala.feito) return; vciCarregarSala.feito = true;
   var q = document.createElement('script'); q.src = 'lib/qr.js'; document.head.appendChild(q);
-  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261011-vc');
+  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261217-r6');
   var d = { project: 'vestchip', root: 'mosaico', case: 'vestchip-impostor', title: 'O Eco do Amanhã · O Impostor', papelCamada: 'nao', retomar: 'sim' };
   Object.keys(d).forEach(function (k) { m.dataset[k] = d[k]; }); document.body.appendChild(m);
 }
@@ -3183,8 +3325,13 @@ if (MP && MPCFG.mestre) {
   var hud = document.querySelector('.topbar .hud'); if (hud) hud.insertBefore(bS, hud.firstChild);
 }
 window.addEventListener('mosaico-room-ready', function (e) {
-  var d = e.detail || {}; if (!d.code || !d.room) return; if (MP) { mpIniciar(d); return; }
-  var oi = d.room.oi, uid = mpSala() && mpSala().uid, papel = oi && oi.papeis && oi.papeis[uid];
+  var d = e.detail || {}; if (!d.code || !d.room) return;
+  var oi=d.room.oi, uid=uidDaMesa(), papel=uid && oi?.papeis?.[uid];
+  if(MP && d.code===SALA && papel && papel===EU_PAPEL && (!oi.partida || oi.partida===PARTIDA) &&
+      JSON.stringify(Object.values(oi.papeis).sort())===JSON.stringify((MPCFG.hum||[]).slice().sort())) {
+    if(!distribuicao)mpIniciar(d);
+    return;
+  }
   if (!papel) { janela('A MESA JÁ COMEÇOU', 'Esta partida começou sem o seu lugar. Peça ao Mestre para abrir uma mesa nova.'); return; }
   var hum = Object.keys(oi.papeis).map(function (k) { return oi.papeis[k]; });
   try { sessionStorage.setItem('vci:mp:' + d.code, JSON.stringify({ partida: oi.partida, humanos: oi.humanos, papel: papel, hum: hum, formas: oi.formas || {}, mestre: d.role === 'master' })); }
