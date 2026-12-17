@@ -61,6 +61,7 @@ function sala(project='impostor'){
       URLSearchParams,location:{search:''},document:{currentScript:{dataset:{project,case:'caso'}}},
       getApps:()=>[],initializeApp:()=>({}),getAuth:()=>auth,getFirestore:()=>({}),
       TextEncoder,TextDecoder,atob,btoa,collection:()=>({}),doc,
+      waitForPendingWrites:async()=>{buscas.push('lote-confirmado')},
       getDoc:async ref=>{buscas.push(ref.id);return snap([ref.id,registros.get(ref.id)])},
       where:(campo,op,valor)=>{assert.equal(op,'==');return m=>m[campo]===valor},
       or:(...filtros)=>m=>filtros.some(aceita=>aceita(m)),
@@ -73,7 +74,7 @@ function sala(project='impostor'){
         ouvinte=(itens,ignorarFiltro)=>{
           const visiveis=itens.filter(([,m])=>ignorarFiltro||consulta.filtro(m));
           entregues.push(...visiveis.filter(([id])=>id!=='fim').map(([id])=>id));
-          cb({docChanges:()=>visiveis.map(item=>({type:'added',doc:snap(item)}))});
+          cb({docChanges:()=>visiveis.map(item=>({type:'added',doc:{...snap(item),metadata:{hasPendingWrites:!!op.pendente&&item[1].de===uid}}}))});
         };
         return ()=>{ouvinte=null};
       },
@@ -262,3 +263,19 @@ test('outra partida na mesma sala pode sortear outros números e papéis',async(
   assert.deepEqual((await b.receber()).map(m=>m.txt),[recado.txt]);
 });
 
+
+test('O autor espera a confirmação do lote antes de buscar o restante da foto',async()=>{
+  const {entrar}=sala();
+  const autor=entrar('ana',{pendente:true}),outra=entrar('bia');
+  await autor.iniciar();await outra.iniciar();
+  const ref=await autor.enviar({...recado,img:recado.img.padEnd(640000,'a')});
+  assert.ok(ref);
+  for(const cliente of [autor,outra]){
+    const [resultado]=await cliente.receber();
+    assert.equal(resultado.img.length,640000);
+    assert.deepEqual(cliente.avisos,[]);
+  }
+  const confirmacao=autor.buscas.indexOf('lote-confirmado');
+  assert.ok(confirmacao>=0&&autor.buscas.indexOf(ref.id+'-2')>confirmacao);
+  assert.ok(!outra.buscas.includes('lote-confirmado'));
+});

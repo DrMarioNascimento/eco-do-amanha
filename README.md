@@ -36,7 +36,9 @@ Atualizem todas as telas antes de iniciar uma sala. O histórico da mesa em grup
 
 A consulta solicita somente o canal geral, os próprios envios e os privados destinados àquela conta. Os metadados de entrega continuam no banco. Não há conversão nem exclusão de mensagens antigas. As versões anteriores do aplicativo podem gravar em claro enquanto o servidor aceitar o formato antigo.
 
-O arquivo [firestore-impostor.rules](o-impostor/firestore-impostor.rules) inclui a restrição da caixa de mensagens. O projeto desta versão é `vestchip`. A publicação do site no GitHub Pages não ativa as regras do Firestore. Antes de incorporá-las, comparar com a configuração ativa e testar o bloco de mensagens isoladamente. Com três contas, validar a troca da dupla, a recusa da leitura pela terceira, a recusa do formato privado antigo e a reentrada. Usar dados fictícios nos ensaios. Os testes locais simulam o serviço.
+O arquivo [firestore-impostor.rules](o-impostor/firestore-impostor.rules) inclui a restrição da caixa de mensagens. O projeto desta versão é `vestchip`. A publicação do site no GitHub Pages não ativa as regras do Firestore. Antes de incorporá-las, comparar com a configuração ativa e testar o bloco de mensagens isoladamente. Com três contas, validar a troca da dupla, a recusa da leitura pela terceira, a recusa do formato privado antigo e a reentrada. Usar dados fictícios nos ensaios. Os testes de interface simulam o serviço. A revisão de 17/12/2026 também passou no emulador oficial do Firestore com o SDK 12.17.1. O emulador não consulta as regras que estão ativas na nuvem.
+
+Para reproduzir o ensaio com quatro contas fictícias, instale em uma cópia de teste `npm install --no-save --package-lock=false firebase@12.17.1 @firebase/rules-unit-testing@5`. Com o emulador do Firestore disponível em localhost na porta 8759, execute `node tests/emulador-sigilo.mjs`. Para outra porta local, informe `FIRESTORE_EMULATOR_HOST`. O ensaio usa e limpa somente a base local de demonstração, verifica a troca de mensagens, o anexo em duas partes e as tentativas de leitura fora da dupla.
 
 ### Verificação técnica
 

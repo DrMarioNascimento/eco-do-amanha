@@ -3,7 +3,7 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.17
    SUBSTITUIDO 03/10: import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp } from '…/firebase-firestore.js';
    (entraram onAuthStateChanged e addDoc, para a volta sem formulário e os ganchos do jogo) */
 import { getAuth, GoogleAuthProvider, signInWithPopup, getRedirectResult, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, writeBatch, query, where, or } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, writeBatch, query, where, or, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
 /* Esta folha é carregada com type="module", e em módulo document.currentScript
    é null: a configuração da página — projeto Firebase, coleção, nome do evento
@@ -630,6 +630,12 @@ async function receberMensagemOI(c,registro){
   let cifra=m.img;
   exigirOI(typeof cifra==='string'&&cifra.length<=LIMITE_OI);
   if(partes===2){
+    // Na tela de quem enviou, a primeira parte pode aparecer localmente
+    // antes de o lote ficar disponível para leitura no servidor.
+    if(registro.metadata?.hasPendingWrites){
+      await waitForPendingWrites(db);
+      if(!vigenteOI(c))return null;
+    }
     const p=(await getDoc(doc(c.mensagens,id+'-2'))).data();
     exigirOI(p?.de===m.de&&p.slot===m.slot&&p.cap===m.cap&&p.ms===m.ms&&p.para===PARTE_OI+'-'+uid
       &&typeof p.img==='string'&&p.img.length<=LIMITE_OI);

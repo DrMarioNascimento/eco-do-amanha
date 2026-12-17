@@ -3314,7 +3314,7 @@ if (GRUPO && !MP) window.DragonSalaAntesDeIniciar = function (ctx) {
 function vciCarregarSala() {
   if (vciCarregarSala.feito) return; vciCarregarSala.feito = true;
   var q = document.createElement('script'); q.src = 'lib/qr.js'; document.head.appendChild(q);
-  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261217-r6');
+  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261217-r7');
   var d = { project: 'vestchip', root: 'mosaico', case: 'vestchip-impostor', title: 'O Eco do Amanhã · O Impostor', papelCamada: 'nao', retomar: 'sim' };
   Object.keys(d).forEach(function (k) { m.dataset[k] = d[k]; }); document.body.appendChild(m);
 }
