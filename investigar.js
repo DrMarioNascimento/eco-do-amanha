@@ -1182,16 +1182,21 @@
   function inf(t){return '<p class="mi">'+escape(t)+'</p>';}
   function bloco(t){return '<p class="paper">'+escape(t)+'</p>';}
   function abas(){
-    return '<nav>'+[['campo','Pistas'],['ata','Parecer'],['arquivo','Histórico']].map(([id,t])=>bot(id,t,(etapa===id||(etapa==='fim'&&id==='ata'))?'ativo':'',id==='ata'&&ficha.rascunho==null)).join('')+'</nav>';
+    const itens=ficha.fim?[['ata','Parecer'],['arquivo','Histórico']]:[['campo','Pistas'],['ata','Parecer'],['arquivo','Histórico']];
+    return itens.map(([id,t])=>bot(id,t,(etapa===id||(['fim','limite'].includes(etapa)&&id==='ata'))?'ativo':'',id==='ata'&&ficha.rascunho==null&&!ficha.fim)).join('');
   }
-  function relatorio(x){
+  function conclusao(x){
     const nomes={aberto:'Em aberto',rever:'Rever conclusão',hipotese:'Hipótese sem confronto',sustentado:'Conclusão sustentada',limite:'Limite demonstrado',pendente:'Decisão em aberto'};
-    return '<div class="label">'+nomes[x.estado]+' · '+x.pontos+'/3</div>'+bloco(x.ressalva?.pontos?x.ressalva.duvida+' Verificação proposta — '+x.ressalva.proxima+'.':x.parecer)+inf([nomeOrigem(x.contextoNoite),x.angulo,x.perfil,x.rota?'Entrada pela via '+x.rota:'',x.confianca,x.par?.length?'Fontes citadas '+x.par.join(' + '):''].filter(Boolean).join(' · '))+
+    return '<div class="label">'+nomes[x.estado]+' · '+x.pontos+'/3</div>'+bloco(x.ressalva?.pontos?x.ressalva.duvida+' Verificação proposta — '+x.ressalva.proxima+'.':x.parecer)+(x.efeito?'<div class="retorno">'+escape(x.efeito)+'</div>':'');
+  }
+  function percurso(x){
+    return inf([nomeOrigem(x.contextoNoite),x.angulo,x.perfil,x.rota?'Entrada pela via '+x.rota:'',x.confianca,x.par?.length?'Fontes citadas '+x.par.join(' + '):''].filter(Boolean).join(' · '))+
       (x.viaSustentada?inf('Conclusão pela via '+x.viaSustentada+(x.inedito?' · combinação inédita':'')):'')+
       (x.dicasRecebidas?inf('Dicas solicitadas · '+x.dicasRecebidas):'')+
-      (x.limite?inf(x.limite):'')+(x.efeito?'<div class="retorno">'+escape(x.efeito)+'</div>':'')+
+      (x.limite?inf(x.limite):'')+
       (x.auxilio?inf(x.auxilio):'')+(x.fez?inf('Contribuição · '+x.fez):'')+(x.oficina?inf(x.oficina.modo+' · '+x.oficina.observacao):'');
   }
+  function relatorio(x){return conclusao(x)+percurso(x);}
   function opcoes(card){
     return '<div class="stack">'+misturar([0,1,2],k+'|'+arquivo.seq).map(i=>bot('t'+i,escape(card.teses[i]),mao===i?'ativo':'')).join('')+'</div>';
   }
@@ -1247,17 +1252,18 @@
     let indice=hs.length-1;
     function sintese(){
       const cont=(n,t)=>'<div><strong>'+n+'</strong> '+t+'</div>';
-      return (principal?'<aside>'+detalhe(principal.titulo,principal.texto)+'</aside>':'')+
+      return '<section class="visao">'+(principal?'<aside>'+detalhe(principal.titulo,principal.texto)+'</aside>':'')+
         (hs.length?'<div class="numeros">'+cont(hs.length,hs.length===1?'parecer':'pareceres')+
         cont(hs.filter(h=>h.estado==='sustentado').length,'com prova')+
         cont(hs.filter(h=>h.revisao&&!h.ressalva).length,'com mudança')+'</div>'+
-        '<p class="nota">Estas observações descrevem seus pareceres nesta partida. Não alteram o placar.</p>'+
-        reflexoes.map(({titulo,texto,vezes,i},j)=>'<details '+(!j?'open':'')+'><summary>'+escape(titulo)+(vezes>1?' · '+vezes+' vezes':'')+'</summary><p>'+escape(texto)+'</p>'+btn('ver'+i,'Rever o parecer '+(i+1))+'</details>').join(''):
-        '<p class="nota">Nenhum parecer assinado no Caderno nesta partida. Ao investigar, registre uma hipótese e cite as fontes para comparar sua primeira leitura com a conclusão.</p>')+
-        (eventosJogo.length?btn('jogo','Rever a partida'):'');
+        '<p class="nota">Esta análise não altera o placar.</p></section><section class="leituras">'+
+        reflexoes.map(({titulo,texto,vezes,i},j)=>'<details '+(!j?'open':'')+'><summary>'+escape(titulo)+(vezes>1?' · '+vezes+' vezes':'')+'</summary><p>'+escape(texto)+'</p>'+btn('ver'+i,'Rever o parecer '+(i+1))+'</details>').join('')+'</section>':
+        '<p class="nota">Nenhum parecer assinado no Caderno nesta partida. Ao investigar, registre uma hipótese e cite as fontes para comparar sua primeira leitura com a conclusão.</p></section>');
     }
     function passo(titulo,texto,tipo='',extra=''){
-      return '<li class="'+tipo+'">'+detalhe(titulo,texto)+extra+'</li>';
+      const recolher=miolo.dataset.aba==='linha'&&tipo!=='ideia'&&w.matchMedia?.('(max-width:620px) and (max-height:740px)')?.matches;
+      const item=recolher?'<details><summary><small>'+escape(titulo)+'</small></summary><p>'+escape(texto)+'</p></details>':detalhe(titulo,texto);
+      return '<li class="'+tipo+'">'+item+extra+'</li>';
     }
     function linha(){
       const a=hs[indice],lista=a.fontes||[];
@@ -1272,10 +1278,11 @@
       const resultado={rever:'Rever conclusão',hipotese:'Prova insuficiente',sustentado:'Conclusão sustentada',limite:'Limite demonstrado',pendente:'Em aberto'}[a.estado];
       corpo+=passo([resultado,a.confianca].filter(Boolean).join(' · '),a.parecer,'ideia',
         (a.registro?.motivo?detalhe('Minha justificativa',a.registro.motivo):'')+detalhe('Consequência',a.efeito)+(a.limite?detalhe('O que faltou',a.limite):''));
-      return '<select aria-label="Escolher parecer">'+opcoes+'</select><h2>'+escape(a.pergunta)+'</h2><ol>'+corpo+'</ol>';
+      return '<div class="consulta"><select aria-label="Escolher parecer">'+opcoes+'</select><h2>'+escape(a.pergunta)+'</h2></div><ol>'+corpo+'</ol>';
     }
     function pintar(pagina){
       sr.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ver===pagina)));
+      miolo.dataset.aba=pagina;
       miolo.innerHTML=pagina==='linha'&&hs.length?linha():pagina==='jogo'?'<h2>Linha do tempo da partida</h2><ol>'+eventosJogo.map(e=>passo(e.titulo,e.texto,e.reflexao?'ideia':'')).join('')+'</ol>':sintese();
       miolo.scrollTop=0;
     }
@@ -1310,39 +1317,64 @@
   const estiloBalanco=`
     :host{all:initial;--realce:${cor};--menta:#89e1cc;--mut:#bfd1db;--linha:#436375}
     *{box-sizing:border-box}
-    dialog{padding:0;position:fixed;inset:0;margin:auto;z-index:2147483647;width:min(650px,96vw);max-width:none;max-height:94vh;max-height:94dvh;background:radial-gradient(ellipse at top right,#254457,transparent 56%),linear-gradient(156deg,#162d3a,#09141f 80%);color:#f8f4ea;border:1px solid #637f8b;border-radius:20px;box-shadow:0 30px 90px #01060b99;font:16px/1.45 system-ui,sans-serif;color-scheme:dark;overflow:hidden;overflow-wrap:anywhere}
+    dialog{padding:0;position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);margin:auto;z-index:2147483647;width:min(650px,96vw);width:min(650px,96vw,100vw - env(safe-area-inset-left) - env(safe-area-inset-right));max-width:none;max-height:94vh;max-height:min(96dvh,100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:radial-gradient(ellipse at top right,#254457,transparent 56%),linear-gradient(156deg,#162d3a,#09141f 80%);color:#f8f4ea;border:1px solid #637f8b;border-radius:20px;box-shadow:0 30px 90px #01060b99;font:16px/1.42 system-ui,sans-serif;color-scheme:dark;overflow:auto;overflow-wrap:anywhere}
     dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#030b14db;backdrop-filter:blur(6px)}
-    header,nav,.numeros{display:flex;align-items:center;gap:8px}
-    header{justify-content:space-between;padding:16px 20px 12px}
-    h1,h2{font:600 26px/1.15 Georgia,serif;margin:3px 0}h2{font-size:21px;margin:10px 0}
-    small{display:block;color:var(--realce);font:700 12px/1.4 system-ui;letter-spacing:1px;text-transform:uppercase}
-    button,select,summary{cursor:pointer;min-height:44px;min-width:44px;font:600 15px/1.3 system-ui,sans-serif;padding:10px;touch-action:manipulation}
+    header,nav,.numeros{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    header{justify-content:space-between;padding:14px 20px 12px}
+    h1,h2{font:600 26px/1.15 Georgia,serif;margin:3px 0}h2{font-size:21px;margin:9px 0}
+    small{display:block;color:var(--realce);font:700 12px/1.36 system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase}
+    button,select,summary{cursor:pointer;min-height:44px;min-width:44px;font:600 15px/1.3 system-ui,sans-serif;padding:9px 10px;touch-action:manipulation}
     button,select{color:#f8fafb;background:linear-gradient(#345366,#1b3344);border:1px solid #63808e;border-radius:10px;box-shadow:0 3px #060f16}
-    summary{color:var(--menta);padding:13px 0}summary::marker{color:var(--menta)}button:hover,summary:hover{filter:brightness(1.15)}
+    summary{display:flex;align-items:center;gap:10px;color:var(--menta);padding:7px 2px;list-style:none}
+    summary::-webkit-details-marker{display:none}summary:before{content:"";flex:0 0 .45em;height:.45em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}details[open]>summary:before{transform:rotate(45deg)}
+    button:hover,summary:hover{filter:brightness(1.15)}
     :focus-visible{outline:3px solid var(--realce);outline-offset:2px}
     nav{padding:0 20px 12px;border-bottom:1px solid var(--linha)}
     nav button{flex:1;padding:7px 3px}nav [aria-pressed=true]{background:#0a1b28;color:var(--realce);border-color:var(--realce);box-shadow:inset 0 -3px var(--realce)}
-    select{width:100%;margin:4px 0}option{background:#152b3b}
-    main{padding:16px 20px max(18px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none!important}
-    p{margin:5px 0 10px}aside{padding:13px 16px 6px;background:#0817208a;border-radius:2px 12px 12px 2px;border-left:3px solid var(--realce);margin-bottom:14px}
-    .numeros{gap:0;padding:8px 0}.numeros div{flex:1;border-left:1px solid var(--linha);text-align:center;font-size:13px;color:var(--mut);font-weight:500}.numeros div:first-child{border:0}
+    select{width:100%;padding:6px 8px}option{background:#152b3b}
+    main{padding:16px 20px 18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none!important}
+    p{margin:4px 0 8px}aside{padding:11px 14px 5px;background:#0817208a;border-radius:2px 12px 12px 2px;border-left:3px solid var(--realce);margin-bottom:10px}
+    .numeros{gap:0;padding:6px 0}.numeros div{flex:1;border-left:1px solid var(--linha);text-align:center;font-size:14px;color:var(--mut);font-weight:500}.numeros div:first-child{border:0}
     strong{display:block;color:var(--realce);font:600 32px/1.1 Georgia,serif}
-    .nota{font-size:14px;color:var(--mut);margin:8px 0 15px}
-    details{border-top:1px solid var(--linha)}details[open]{padding-bottom:14px}details>summary{list-style:none}summary::-webkit-details-marker{display:none}summary:before{content:"";display:inline-block;width:.45em;height:.45em;margin:0 12px 2px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}details[open]>summary:before{transform:rotate(45deg)}details p{margin-top:0}
-    ol{list-style:none;margin:22px 0 0 7px;padding:0;border-left:2px solid var(--linha)}
-    li{padding:0 0 10px 21px;position:relative}li:before{content:'';position:absolute;width:10px;height:10px;background:#a8bfce;border:3px solid #101e28;border-radius:50%;top:1px;left:-9px;box-shadow:0 0 0 1px #517283}
+    .nota{font-size:14px;color:var(--mut);margin:8px 0 12px}
+    .leituras details{border-top:1px solid var(--linha)}.leituras details[open]{padding-bottom:12px}details p{margin-top:0}
+    .leituras details:last-child[open]{padding-bottom:2px}
+    ol{list-style:none;margin:14px 0 0;padding:0}
+    li{padding:0 0 8px 24px;position:relative;break-inside:avoid}
+    li:before{content:'';position:absolute;width:10px;height:10px;background:#a8bfce;border:3px solid #101e28;border-radius:50%;top:1px;left:1px;box-shadow:0 0 0 1px #517283;z-index:1}
+    li:not(:last-child):after{content:'';position:absolute;top:12px;bottom:-6px;left:8px;width:2px;background:var(--linha)}
     li.ideia:before{background:var(--realce)}li.prova:before{background:var(--menta)}li.prova small{color:var(--menta)}
-    li:last-child{padding-bottom:0}
-    @media(max-width:460px),(max-height:540px){header{padding:10px 12px}nav{padding:0 12px 9px;gap:6px}main{padding:10px 14px 18px}h1{font-size:21px}h2{font-size:19px}small{font-size:11px;letter-spacing:.6px}nav button{font-size:14px}aside{padding:10px 12px 3px}}
-    @media(max-width:360px){.numeros div{font-size:12px}header small{font-size:10px}h1{font-size:18px}main{font-size:15px}}
-    @media(max-height:470px) and (min-width:640px){dialog{width:min(94vw,880px)}header{padding:6px 14px}header small{display:none}nav{position:absolute;right:110px;top:6px;padding:0;border:0}nav button{min-width:90px}main{border-top:1px solid var(--linha)}}`;
+    li:last-child{padding-bottom:0}li p:last-child{margin-bottom:0}li:has(details):before{top:14px}
+    @media(max-width:460px),(max-height:540px){
+      header{padding:8px 12px}nav{padding:0 12px 9px;gap:6px}main{padding:10px 13px 14px}
+      h1{font-size:21px}h2{font-size:19px}small{font-size:11px;letter-spacing:.6px}
+      nav button{font-size:14px}aside{padding:9px 11px 2px}
+      li{padding-left:25px}li p{margin:3px 0 7px}ol{margin-top:10px}
+    }
+    @media(max-width:360px),(max-height:680px){
+      header{padding:6px 10px}header small{font-size:10px}h1{font-size:18px}h2{font-size:17px;margin:6px 0}
+      nav{padding:0 10px 8px}main{padding:8px 10px 10px;font-size:15px;line-height:1.34}
+      .numeros{padding:2px 0}.numeros div{font-size:12px}strong{font-size:25px}
+      .nota{margin:6px 0 8px}.leituras details[open]{padding-bottom:8px}aside{margin-bottom:6px;padding:7px 10px 1px}
+      li{padding-bottom:5px}li:has(details:not([open])){padding-bottom:0}ol{margin-top:6px}
+    }
+    @media(max-height:540px) and (min-width:680px){
+      dialog{width:min(96vw,940px);width:min(96vw,940px,100vw - env(safe-area-inset-left) - env(safe-area-inset-right))}
+      header{padding:6px 14px}header small{display:none}nav{position:absolute;right:101px;top:6px;padding:0;border:0}nav button{min-width:85px}
+      main{border-top:1px solid var(--linha);padding:10px 14px}
+      main[data-aba=sintese]:has(.leituras){display:grid;grid-template-columns:2fr 3fr;gap:22px}
+      .leituras details:first-child{border-top:0}
+      .consulta{display:grid;grid-template-columns:245px 1fr;gap:16px;align-items:center;margin-bottom:10px}
+      ol:has(li:nth-child(3)){columns:2;column-gap:28px}
+    }`;
+
   function historico(){
-    return '<h2>Memória do caso</h2>'+painelSerie()+(arquivo.esboco?'<details><summary>Anotações da edição anterior</summary>'+arquivo.esboco.map(bloco).join('')+'</details>':'')+inf('Neste aparelho · '+arquivo.seq+' pareceres · '+arquivo.pares.length+' pares de rotas distintos.' )+
+    return '<h2>Memória do caso</h2>'+painelSerie()+(arquivo.esboco?'<details><summary>Anotações da edição anterior</summary>'+arquivo.esboco.map(bloco).join('')+'</details>':'')+inf('Neste aparelho · '+arquivo.seq+(arquivo.seq===1?' parecer':' pareceres')+' · '+arquivo.pares.length+(arquivo.pares.length===1?' par de rotas.':' pares de rotas distintos.') )+
     (!arquivo.historico.length?bloco('Seu primeiro parecer ficará aqui. Você pode consultar os anteriores sem gastar uma ação.'):
     arquivo.historico.slice().reverse().map(x=>'<details><summary>'+escape([x.partida,nomeOrigem(x.contextoNoite),x.pergunta].filter(Boolean).join(' · '))+'</summary>'+relatorio(x)+
     (x.relato?inf(x.angulo+' · '+x.relato):'')+(x.registro?.ponte?inf('Relação com outra pergunta · '+x.registro.ponte):'')+
     inf('Primeira leitura · '+x.hipotese)+inf((x.revisao?'Revisão · ':'')+x.acoes+' ações · '+x.desvios+' desvios')+(x.registro?.lembranca?inf('Antes de investigar · '+x.registro.lembranca):'')+(x.registro?.motivo?inf('Justificativa · '+x.registro.motivo):'')+(x.registro?.valor?inf('Defendi · '+x.registro.valor):'')+x.fontes.map(l=>bloco((l.recuperadaDe?'Recuperada · ':'')+l.chave+' · '+(l.titulo?l.titulo+' · ':'')+l.nota)).join('')+'</details>').join(''))+
-    bot('balanco','Minha investigação','sec')+bot('campo','Voltar à pergunta','prim')+bot('baixar','Salvar meu histórico em JSON','sec');
+    '<div class="arquivo-acoes">'+bot('balanco','Minha investigação','sec')+bot('campo',ficha.fim?'Voltar ao parecer':'Voltar à pergunta','prim')+bot('baixar','Salvar histórico em JSON','sec')+'</div>';
   }
   // Cada mediador quer preservar algo. Muda a ordem da consulta, nunca o fato.
   const interesses={
@@ -1391,14 +1423,16 @@
       'Se começar pela verificação pedida, poderá conferir o alcance de um par de pistas antes de assinar.'
     ][p.tipo];
     const pode=inicio&&!origens().length;
-    return '<details class="voz" '+(inicio&&f.visitas?'open':'')+'><summary>'+escape(p.nome)+' · '+(p.tipo===1?'ouvir em reservado':p.tipo===2?'ver pedido':'ver indício')+'</summary>'+
+    const tipo=['indício','relato','pedido'][p.tipo];
+    const chamada=f.visitas?'Novo '+tipo:p.tipo===1?'Ouvir relato':'Ver '+tipo;
+    return '<details class="voz" data-consulta="contato"><summary><span>'+chamada+'</span><span class="nome-contato"> · '+escape(p.nome)+'</span></summary>'+
       bloco(p.frase)+bloco('“'+p.fala+'”')+inf(info)+
       (pode?bot('pedido',escape(p.acao)+' · 1 ação','sec'):'')+'</details>';
   }
   function vantagem(){
     const p=perspectiva(),f=ficha;
     if(f.primeira!==p.via||f.rascunho==null||f.fim)return '';
-    const titulo=[p.nome+' · rastrear a cópia',p.nome+' · ouvir em reservado',p.nome+' · conferir o alcance'][p.tipo];
+    const titulo=['Rastrear a cópia','Ouvir em reservado','Conferir o alcance'][p.tipo];
     let acao='';
     if(p.tipo===0){
       if(f.leads.some(l=>l.eco&&l.origem===0))return '';
@@ -1412,7 +1446,7 @@
       if(!outra.length)return '';
       acao=outra.map(n=>bloco(chave(p.via)+' + '+chave(n)+' · '+(fragilidade([p.via,n])||'Essas duas fontes cobrem aspectos complementares.'))).join('');
     }
-    return '<details class="oficio" '+(f.antecipou?'open':'')+'><summary>'+escape(titulo)+'</summary>'+acao+'</details>';
+    return '<details class="oficio" '+(f.antecipou?'open':'')+'><summary>'+escape(titulo)+'</summary>'+inf(p.nome+' · '+titulo.toLowerCase())+acao+'</details>';
   }
   function usarVoz(a){
     const p=perspectiva(),f=ficha;
@@ -1454,16 +1488,14 @@
     const entregar=f.possivel!==undefined&&f.teste!==undefined&&x&&x.chave===f.examinar;
     const grupo=(lista,ch,marca)=>'<div class="stack">'+misturar(lista.map((_,i)=>i),k+arquivo.seq+ch+f.indice)
       .map(n=>bot(ch+n,escape(lista[n]),marca===n?'ativo':'')).join('')+'</div>';
-    let opcoes='';
-    if(x){
-      opcoes='<h3>Qual questão as fontes deixam em aberto?</h3>'+grupo(x.falhas,'h',f.possivel)+
-        '<h3>Que verificação você pediria?</h3>'+grupo(x.testes,'j',f.teste)+
-        bot('limitar','Assinar com a ressalva','prim',!entregar);
-    }else{
-      opcoes=inf('Para demonstrar um limite, cite as duas pistas que consultou ou indique uma origem e o desvio que investigou. Considere todas as provas disponíveis.');
-    }
-    return '<section class="lado-ata"><h3>O que ainda falta provar?</h3>'+notas()+'</section>'+
-      '<section class="lado-controle">'+opcoes+bot('abster','Deixar em aberto sem pontuar','sec')+'<div class="pills">'+bot('ata','Voltar ao parecer')+bot('campo','Buscar provas')+'</div>'+'</section>';
+    const revisar='<details data-consulta="provas"><summary>Rever pistas ('+f.leads.length+')</summary>'+notas()+'</details>';
+    const pausa=bot('abster','Deixar em aberto sem pontuar','sec');
+    if(!x)return '<section class="lado-ata"><h3>O que ainda falta provar?</h3>'+notas()+'</section>'+
+      '<section class="lado-controle">'+inf('Para demonstrar um limite, cite as duas pistas que consultou ou indique uma origem e o desvio que investigou. Considere todas as provas disponíveis.')+
+      pausa+'<div class="pills">'+bot('ata','Voltar ao parecer')+bot('campo','Buscar provas')+'</div></section>';
+    return '<section class="lado-ata">'+revisar+'<h3>Qual dúvida permanece?</h3>'+grupo(x.falhas,'h',f.possivel)+'</section>'+
+      '<section class="lado-controle"><h3>Que verificação você pediria?</h3>'+grupo(x.testes,'j',f.teste)+
+      '<div class="assinar">'+bot('limitar','Assinar com ressalva','prim',!entregar)+pausa+'</div></section>';
   }
   function concluirLimite(semProposta){
     if(ficha.fim||ficha.rascunho===null||bloqueio)return;
@@ -1593,7 +1625,7 @@
   }
 
   function certeza(){
-    return '<div class="pills"><span class="mi">Primeira leitura</span>'+['Com ressalva','Com segurança'].map((x,i)=>bot('g'+i,x,ficha.antes===x?'ativo':'')).join('')+'</div>';
+    return '<div class="pills confianca" role="group" aria-label="Confiança na primeira leitura">'+['Com ressalva','Com segurança'].map((x,i)=>bot('g'+i,x,ficha.antes===x?'ativo':'')).join('')+'</div>';
   }
   const recursos=['Mapear as diligências','Contestar minha hipótese','Rastrear a procedência','Recuperar uma consulta','Protocolar minuta'];
   const ajuda=['Veja as quatro verificações possíveis antes de escolher onde gastar sua próxima ação.',
@@ -1601,8 +1633,8 @@
     'Identifique os registros derivados e confira o alcance do par antes de assinar.',
     'Reconstrua a ordem de consulta e recupere o custo de um desvio.',
     'Registre a primeira versão e reserve uma consulta adicional para a retificação.'];
-  function diario(id,legenda){
-    return '<details class="anotar"><summary>'+escape(legenda)+'</summary><label class="mi">Anotação opcional neste aparelho<textarea data-nota="'+id+'" rows="2" maxlength="240" placeholder="Escreva aqui…">'+escape(ficha.diario?.[id]||'')+'</textarea></label></details>';
+  function diario(id,legenda,contexto=''){
+    return '<details class="anotar" data-consulta="'+id+'"><summary>'+escape(legenda)+'</summary>'+contexto+'<label class="mi">Anotação opcional neste aparelho<textarea data-nota="'+id+'" rows="2" maxlength="240" placeholder="Escreva aqui…">'+escape(ficha.diario?.[id]||'')+'</textarea></label></details>';
   }
   function escrever(e){
     const n=e.target?.dataset?.nota;
@@ -1616,8 +1648,8 @@
     (ficha.diario??={})[n]=val;salvar();
   }
   function introducao(){
-    return '<div class="preparar">'+percursoNovo()+
-      diario('lembranca','O que lembra?')+
+    const novo=percursoNovo();
+    return '<div class="preparar">'+diario('lembranca',novo?'Vias e notas':'Notas',novo+inf('O que lembra?'))+
       bot('escolher','Outra pergunta','sec')+'</div>';
   }
   function painelSerie(){
@@ -1654,8 +1686,8 @@
       acao=origens().includes(reserva)?inf('A verificação independente já foi feita.'):
         '<div class="stack">'+misturar([0,1,2].filter(i=>i!==f.rascunho),k+f.indice).map(i=>bot('b'+i,escape(dados().teses[i]))).join('')+'</div>';
     }
-    return '<details class="oficio" '+(f.usou&&f.mostrar?'open':'')+'><summary>'+funcoes[papel]+' · '+(f.usou?'contribuição registrada':recursos[papel])+'</summary>'+
-      inf(ajuda[papel])+(f.usou?contribuicao():acao)+'</details>'+
+    return '<details class="oficio" '+(f.usou&&f.mostrar?'open':'')+'><summary>'+(f.usou?'Contribuição registrada':recursos[papel])+'</summary>'+
+      inf(funcoes[papel]+' · '+ajuda[papel])+(f.usou?contribuicao():acao)+'</details>'+
       recuperarOpcoes()+comparar();
   }
   function especial(rival){
@@ -1679,7 +1711,7 @@
       eco:[['Preservar o sigilo da lembrança','Pedir consentimento para o exame'],['Reabrir a torre','Concluir a perícia antes'],['Informar a equipe','Ouvir a pessoa afetada primeiro']]
     }[livro.id][(ficha.indice+ficha.olhar)%3];
     const escala=(id,t)=>'<label>'+t+'<select data-nota="'+id+'"><option value="">—</option>'+[1,2,3,4,5].map(x=>'<option '+(String(x)===ficha.diario?.[id]?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';
-    return '<details class="opinar"><summary>Decisão da mesa e avaliação</summary>'+bloco(p.frase)+
+    return '<details class="opinar"><summary>Avaliar a partida</summary>'+bloco(p.frase)+
       '<label>Que prioridade você defenderia?<select data-nota="valor"><option value="">Deixar em aberto</option>'+valores.map(x=>'<option '+(ficha.diario?.valor===x?'selected':'')+'>'+escape(x)+'</option>').join('')+'</select></label>'+inf('O debate é facultativo e não muda os pontos.')+
       inf('Sua avaliação é opcional e fica neste aparelho. De 1 (pouco) a 5 (muito).')+
       escala('clareza','Entendi as consequências')+escala('participacao','Minha ação fez diferença')+escala('interesse','Quero voltar ao caso')+
@@ -1703,8 +1735,11 @@
     return '<div class="insp"><div class="vistas">'+bot('prev','‹','flecha')+v3+bot('next','›','flecha')+'</div>'+
       '<div class="stack">'+bot('plano',acesso2D?'Girar em 3D':'Vistas em 2D','alt')+
       '<div class="label">'+fonte[i]+'</div>'+
-      '<p>'+escape(tipo==='convites'?['Inspecione os canhotos do portão.','Pergunte a quem conferiu os convites.','Compare as chegadas com o turno da equipe.','Separe os originais das cópias da cozinha.'][i]:casa.gestos[i])+'</p>'+bot('p'+i,olhou?'Ver fonte '+chave(i):'Consultar · 1 ação','prim',!olhou&&!pontosLivres())+'</div></div>'+
-      '<div class="pills vias">'+rotas.map((t,j)=>bot('f'+j,(origens().includes(j)?'✓ ':'')+t,i===j?'ativo':'')).join('')+'</div>';
+      '<p>'+escape(tipo==='convites'?['Inspecione os canhotos do portão.','Pergunte a quem conferiu os convites.','Compare as chegadas com o turno da equipe.','Separe os originais das cópias da cozinha.'][i]:casa.gestos[i])+'</p>'+bot('p'+i,olhou?'Ver fonte '+chave(i):'Consultar · 1 ação','prim',!olhou&&!pontosLivres())+'</div></div>'+(origens().length?'':vias());
+  }
+  function vias(){
+    const i=face;
+    return '<div class="pills vias">'+rotas.map((t,j)=>bot('f'+j,(origens().includes(j)?'✓ ':'')+t,i===j?'ativo':'')).join('')+'</div>';
   }
   // Uma só origem. Mudar o ângulo, remover a capa ou voltar na linha do tempo
   // nunca conta como outra testemunha. O texto dá a mesma leitura na vista 2D.
@@ -1712,7 +1747,7 @@
     const n=ficha.indice, b=casa.banco;
     if(!origens().length)return '';
     if(b==='casa' && n===0){
-      return '<details class="bancada"><summary>Examinar o controle da entrada</summary><div class="mesa"><div class="arte convites a0" aria-hidden="true"><i></i><i></i><i></i><i></i></div><strong>'+escape(ficha.pos?'Crachás da equipe em separado':'Três pares de canhotos')+'</strong></div><div class="pills">'+bot('z0','Frente')+bot('z1','Verso')+'</div></details>';
+      return '<details class="bancada"><summary>Ver canhotos</summary><div class="mesa"><div class="arte convites a0" aria-hidden="true"><i></i><i></i><i></i><i></i></div><strong>'+escape(ficha.pos?'Crachás da equipe em separado':'Três pares de canhotos')+'</strong></div><div class="pills">'+bot('z0','Frente')+bot('z1','Verso')+'</div></details>';
     }
     const cena=cenaAtual();
     if(!cena)return '';
@@ -1743,8 +1778,10 @@
   function desenhar(mantem=false){
     if(!root||!dialog||!dialog.open||!ctx)return;
     const c=dados(),o=origens(),livres=pontosLivres(),f=ficha;
-    const contador=()=>'<div class="row"><strong>'+livres+' '+(livres===1?'ação restante':'ações restantes')+'</strong>'+(livres&&!painel?bot('notas','Anotações ('+f.leads.length+')','alt'):'')+'</div>';
-    const papel=()=>'<details class="papel"><summary>'+funcoes[f.papel]+' · mudar papel</summary><div class="pills">'+funcoes.map((s,i)=>bot('r'+i,s,i===f.papel?'ativo':'')).join('')+'</div>'+inf(ajuda[f.papel])+'</details>';
+    const contador=()=>'<div class="row"><strong>'+livres+' '+(livres===1?'ação restante':'ações restantes')+'</strong>'+
+      (livres&&!painel?bot('notas','Anotações ('+f.leads.length+')','alt'):f.leads.length>1?
+        '<details data-consulta="todas"><summary>Todas as pistas ('+f.leads.length+')</summary>'+notas()+'</details>':'')+'</div>';
+    const papel=()=>'<details class="papel"><summary><span class="nome-papel">Papel</span><span class="funcao">'+funcoes[f.papel]+'</span></summary><div class="pills">'+funcoes.map((s,i)=>bot('r'+i,s,i===f.papel?'ativo':'')).join('')+'</div>'+inf(ajuda[f.papel])+'</details>';
     if(f.fim && !['arquivo','nova','escolher'].includes(etapa))etapa='fim';
     let body='',intro='';
     if(etapa==='arquivo')body=historico();
@@ -1753,13 +1790,15 @@
       body='<h2>Registro ainda lacrado</h2>'+bloco(esperaAnexo()?'A regional ainda precisa comunicar a contagem. Consulte o termo na revisão da tarde antes de assinar.':'Esta pergunta depende do capítulo '+casa.minimo[f.indice]+'. Volte ao caderno quando a cena acontecer.')+bot('escolher','Ver perguntas disponíveis','sec')+bot('x','Voltar ao jogo','prim');
     }else if(etapa==='fim'){
       const x=resumo(),pendente=pendencia();
-      body='<h2>'+escape(c.q)+'</h2><section class="lado-ata">'+relatorio(x)+
-      (x.ressalva?'':x.estado==='sustentado'?bloco(x.revisao?'Você reviu a primeira leitura. A ata conserva as duas versões.':'O par citado sustenta esta leitura.')+
-        inf(placarVias(progressoVias(),f.indice)):pistasDeRevisao(x,c))+
-      '</section><section class="lado-controle"><details><summary>Rever as fontes consultadas</summary>'+notas()+'</details>'+depois()+
-      inf('A ata está salva. O placar principal do jogo continua separado.')+
-      (pendente?bot('retomar',escape(pendente.rotulo)+' · 1 ação','prim'):'')+
-      (x.estado!=='sustentado'?bot('rever','Reinvestigar esta dúvida','sec'):bot('rever','Ouvir outro ponto de vista','sec'))+bot('balanco','Minha investigação','sec')+bot('x','Voltar ao jogo','prim')+bot('mais','Próxima pergunta','sec')+bot('escolher','Outra pergunta','sec')+'</section>';
+      body='<h2>'+escape(c.q)+'</h2><section class="lado-ata">'+conclusao(x)+
+        (x.ressalva?'':x.estado==='sustentado'?inf(x.revisao?'Você reviu a hipótese. As duas versões estão na ata.':'O par citado sustenta esta leitura.'):pistasDeRevisao(x,c))+
+        '</section><section class="lado-controle"><div class="consultas"><details><summary>Fontes e percurso</summary>'+percurso(x)+
+        inf(placarVias(progressoVias(),f.indice))+notas()+'</details>'+depois()+'</div>'+
+        '<div class="proximos">'+(pendente?bot('retomar',escape(pendente.rotulo)+' · 1 ação','prim'):'')+
+        bot('rever',x.estado!=='sustentado'?'Reinvestigar esta dúvida':'Ouvir outro ponto de vista','sec')+
+        bot('x','Voltar ao jogo',pendente?'sec':'prim')+bot('balanco','Minha investigação','sec')+
+        bot('mais','Próxima pergunta','sec')+bot('escolher','Outra pergunta','sec')+'</div>'+
+        inf('Ata salva. O placar do jogo é separado.')+'</section>';
     }else if(etapa==='nova'){
       body='<h2>Reabrir o mesmo caso?</h2>'+bloco('As provas anteriores ficam no histórico. A pergunta e o orçamento de ações mudam. A próxima ata substitui o parecer ativo para esta etapa.')+
         bot('iniciar','Investigar a próxima dúvida','prim')+bot('ata','Manter o parecer','sec');
@@ -1770,32 +1809,43 @@
       }else if(etapa==='ata'){
         intro='<h2>'+escape(c.q)+'</h2>';
         const citadas=f.par.length;
-        body='<section class="lado-ata"><details><summary>Rever as anotações ('+f.leads.length+')</summary>'+notas()+'</details>'+
-          '<h3>O que entra na ata?</h3>'+opcoes(c)+
-          '</section><section class="lado-controle"><h3>Quais fontes sustentam a frase? · '+citadas+'/2</h3>'+
+        body='<section class="lado-ata"><div class="consultas"><details data-consulta="fontes"><summary>Pistas ('+f.leads.length+')</summary>'+notas()+'</details>'+
+          diario('motivo','Justificar a decisão')+'</div><h3>O que entra na ata?</h3>'+opcoes(c)+
+          '</section><section class="lado-controle"><h3 class="sustentam">Fontes · '+citadas+'/2'+
+          (o.some(i=>i>=4)?'<span class="mi">Duas pistas ou uma pista e sua diligência</span>':'')+'</h3>'+
           '<div class="pills fontes">'+o.map(x=>bot('v'+x,(f.par.includes(x)?'✓ ':'')+chave(x)+' '+escape(tituloFonte(x)),f.par.includes(x)?'ativo':'')).join('')+'</div>'+
-          (o.some(i=>i>=4)?inf('Cite uma diligência extra junto da pista da mesma via ou combine duas pistas iniciais.'):'' )+
-          (citadas<2?inf('Com uma única origem, a assinatura vale como hipótese.'):f.papel===2&&f.usou?inf(fragilidade()||'As duas origens cobrem aspectos complementares.'):'')+
-          diario('motivo','Que fato sustenta a conclusão?')+
-          '<div class="pills">'+['Com ressalva','Com segurança'].map((t,j)=>bot('c'+j,t,f.confianca===t?'ativo':'')).join('')+'</div>'+
-          bot('assinar',citadas===1?'Assinar apenas como hipótese':'Assinar e encerrar esta dúvida','prim',mao==null||!f.confianca||!citadas)+bot('duvida','Ainda não dá para concluir','sec')+bot('campo','Retomar investigação','sec')+'</section>';
+          (citadas<2?inf('Uma só origem vale como hipótese.'):f.papel===2&&f.usou?inf(fragilidade()||'As duas origens cobrem aspectos complementares.'):'')+
+          '<div class="pills confianca" role="group" aria-label="Confiança no parecer">'+['Com ressalva','Com segurança'].map((t,j)=>bot('c'+j,t,f.confianca===t?'ativo':'')).join('')+'</div>'+
+          '<div class="assinar">'+bot('assinar',citadas===1?'Assinar hipótese':'Assinar parecer','prim',mao==null||!f.confianca||!citadas)+bot('duvida','Ainda há dúvidas','sec')+'</div></section>';
       }else if(!o.length){
-        if(origemDaNoite())intro=intro.replace(escape(casa.nome),escape(casa.nome+' · '+nomeOrigem(origemDaNoite())));
-        body+=voz(true);
-        if(anterior)body+='<details><summary>Despacho da manhã</summary>'+bloco(anterior.parecer)+'</details>';
-        body+='<div class="row"><strong>Qual pista investigar?</strong><span class="label">'+livres+' ações</span></div>'+modelo()+papel()+introducao();
+        const nome=[casa.nome,nomeOrigem(origemDaNoite()),(f.indice+1)+'/15'].filter(Boolean).join(' · ');
+        intro='';
+        body='<div class="abertura"><section class="contexto"><div class="rotulo"><span class="label">'+escape(nome)+'</span><span class="saldo">'+livres+' ações</span></div>'+
+          '<h2>'+escape(c.q)+'</h2>'+bloco(c.fato)+
+          (anterior?'<details><summary>Despacho da manhã</summary>'+bloco(anterior.parecer)+'</details>':'')+
+          '<div class="contatos">'+voz(true)+papel()+'</div></section>'+
+          '<section class="consulta" aria-label="Qual pista investigar?">'+modelo()+'</section>'+introducao()+'</div>';
       }else if(f.rascunho==null){
-        body='<section class="leitura">'+notas()+orientacao()+(perspectiva().tipo===1&&f.primeira===1?inf('A testemunha aceita voltar a falar se você registrar a hipótese com ressalva.'):'')+'</section><section class="primeira"><h3>Qual é sua primeira hipótese?</h3>'+certeza()+inf('Você pode mudar de ideia depois de conferir outra fonte.')+opcoes(c)+bancada()+'</section>';
+        intro='<div class="label">'+escape(casa.nome)+' · '+(f.indice+1)+'/15</div><h2>'+escape(c.q)+'</h2>';
+        const conversa=perspectiva().tipo===1&&f.primeira===1;
+        const revisao=inf('Você pode mudar de ideia.');
+        body='<section class="leitura">'+notas()+
+          (conversa?inf('Com ressalva, ouça o relato de novo.'):'')+
+          '<div class="consultas"><details data-consulta="relato"><summary>Contexto e relato</summary>'+bloco(c.fato)+orientacao()+(conversa?revisao:'')+'</details>'+bancada()+'</div></section>'+
+          '<section class="primeira"><h3>Qual é sua primeira hipótese?</h3>'+certeza()+opcoes(c)+(conversa?'':revisao)+'</section>';
       }else {
         intro='<div class="label">'+escape(casa.nome)+' · '+(f.indice+1)+'/15</div><h2>'+escape(c.q)+'</h2>';
-        body=contador();
+        body='<section class="provas">'+contador();
         if(!painel && livres)body+=modelo();
         else {
-          if(o.length>1&&f.leads.length>2){
+          if(f.leads.length>1){
             const ult=f.leads.at(-1);
-            body+='<div class="nota"><div class="label">'+chave(ult.origem)+' · '+(ult.eco?'Pista inconclusiva':escape(tituloFonte(ult.origem)))+'</div><p>'+escape(ult.texto)+'</p></div><details><summary>Rever todas as pistas ('+f.leads.length+')</summary>'+notas()+'</details>';
+            body+='<div class="nota"><div class="label">'+chave(ult.origem)+' · '+(ult.eco?'Pista inconclusiva':escape(tituloFonte(ult.origem)))+'</div><p>'+escape(ult.texto)+'</p></div>';
           }else body+=notas();
-          if(livres){
+          if(!livres)body+=inf('Consultas encerradas. Reveja as provas antes de assinar.');
+        }
+        body+='</section><section class="passos">'+(!painel&&livres?vias():'');
+        if(painel && livres){
             const i=o.filter(j=>j<4).includes(f.foco)?f.foco:o.filter(j=>j<4).at(-1);
             const isDup=f.leads.some(l=>l.eco&&l.origem===i);
             const r=c.ramos?.[i];
@@ -1803,25 +1853,29 @@
             if(o.filter(j=>j<4).length>1)body+='<div class="pills">'+o.filter(j=>j<4).map(j=>bot('u'+j,rotas[j],i===j?'ativo':'')).join('')+'</div>';
             if(r&&!o.includes(i+4))acts.push(bot('p'+(i+4),escape(r[0])+' · 1 ação'));
             if(!isDup&&!(i===0&&f.antecipou)&&(o.length>=2||livres>1))acts.push(bot('e'+i,escape(r?.[2]||deriva[i])+' · 1 ação'));
-            body+='<div class="stack">'+misturar(acts,k+f.indice+o.length).join('')+'</div>'+bot('outra','Explorar outra via','prim');
-          }else body+=inf('As consultas terminaram. Você ainda pode rever as provas e assinar.');
-
+            if(acts.length)body+='<div class="stack">'+misturar(acts,k+f.indice+o.length).join('')+'</div>';
         }
-        body+=bot('ata','Redigir parecer',!livres?'prim':'sec')+vantagem()+bancada()+contribuir();
-        if(typeof ctx.maquete==='function' && (!ctx.liberada || ctx.liberada()))body+=bot('maquete','Explorar a maquete do jogo','sec');
-        body+='<details><summary>Minha hipótese · '+funcoes[f.papel]+'</summary>'+bloco(c.teses[f.rascunho])+inf(dicas[f.papel])+bloco(c.fato)+'</details>';
+        body+=(painel||!livres?'<div class="acoes">'+(livres?bot('outra','Outra via','prim'):'')+bot('ata','Redigir parecer',!livres?'prim':'sec')+'</div>':'')+
+          '<div class="consultas">'+vantagem()+bancada()+contribuir();
+        if(typeof ctx.maquete==='function' && (!ctx.liberada || ctx.liberada()))body+=bot('maquete','Explorar a maquete','sec');
+        body+='<details><summary>Minha hipótese</summary>'+bloco(c.teses[f.rascunho])+inf(funcoes[f.papel]+' · '+dicas[f.papel])+bloco(c.fato)+'</details></div></section>';
       }
     }
+    // Ao marcar fontes e grau de confiança, manter abertas as consultas do leitor.
+    const consultas=mantem?Array.from(root.querySelectorAll('main details[open][data-consulta]'),d=>d.dataset.consulta):[];
     const oldScroll=root.querySelector('main').scrollTop;
     const aberto=root.querySelector('.bancada[open]')!==null;
     const selecao=root.querySelector('.papel[open]')!==null;
     const old=root.querySelector('main');
     old.dataset.tela=etapa==='campo'&&!marcos()?(!o.length?'inicio':f.rascunho==null?'leitura':etapa):etapa;
-    old.innerHTML=abas()+intro+(status?'<p aria-live="polite" class="aviso">'+escape(status)+'</p>':'')+body+(tmp?inf('Armazenamento indisponível. Histórico apenas nesta tela.'):'');
+    const nav=root.querySelector('header nav');
+    nav.innerHTML=abas();
+    old.innerHTML=intro+(status?'<p aria-live="polite" class="aviso">'+escape(status)+'</p>':'')+body+(tmp?inf('Armazenamento indisponível. Histórico apenas nesta tela.'):'');
     if(aberto&&root.querySelector('.bancada'))root.querySelector('.bancada').open=true;
     if(selecao&&root.querySelector('.papel'))root.querySelector('.papel').open=true;
+    for(const d of old.querySelectorAll('details[data-consulta]'))if(consultas.includes(d.dataset.consulta))d.open=true;
     old.scrollTop=mantem?oldScroll:0;
-    root.querySelectorAll('.pills button, .stack button[data-a^="t"],nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('ativo'))));
+    root.querySelectorAll('.pills button, .stack button:is([data-a^="t"],[data-a^="h"],[data-a^="j"]),nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('ativo'))));
     const btn=root.querySelector('.flecha');if(btn){btn.setAttribute('aria-label','Vista anterior');root.querySelectorAll('.flecha')[1]?.setAttribute('aria-label','Próxima vista');}
   }
   function agir(a){
@@ -1875,7 +1929,7 @@
       }
     }
     const anteriorGrau=root.querySelector('.obj')?.style.getPropertyValue('--graus');
-    desenhar(etapa==='limite'&&/^[hj]\d$/.test(a) || etapa==='ata'&&/^[ctv]\d$/.test(a) || /^[rfz]\d$|^(prev|next|plano)$/.test(a));
+    desenhar(etapa==='limite'&&/^[hj]\d$/.test(a) || etapa==='ata'&&/^[ctv]\d$/.test(a) || /^[rfzgu]\d$|^(prev|next|plano)$/.test(a));
     const obj=root.querySelector('.obj');
     if(obj && anteriorGrau && !acesso2D && !w.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
       const n=Number.parseInt(anteriorGrau,10),alvo=Number.parseInt(obj.style.getPropertyValue('--graus'),10);
@@ -1896,7 +1950,7 @@
     const d=w.document;
     if(!root){
       const host=d.createElement('div');host.id='mosaico-caderno';root=host.attachShadow({mode:'open'});
-      root.innerHTML='<style>'+css+'\ndialog button,dialog summary,dialog select,dialog .of-lab button,dialog .of-lab input[type=range]{min-height:44px!important}dialog button{min-width:44px}dialog .of-lab .of-ar button{min-width:44px}</style><dialog aria-label="Caderno de provas"><header><div><span>MOSAICO</span><b>Caderno de provas</b></div>'+bot('x','Fechar','alt')+'</header><main></main></dialog>';
+      root.innerHTML='<style>'+css+'\ndialog button,dialog summary,dialog select,dialog .of-lab button,dialog .of-lab input[type=range]{min-height:44px!important}dialog button{min-width:44px}dialog .of-lab .of-ar button{min-width:44px}</style><dialog aria-label="Caderno de provas"><header><div><span>MOSAICO</span><b>Caderno de provas</b></div><nav aria-label="Caderno de provas"></nav><button type="button" class="alt sair" aria-label="Fechar caderno" data-a="x"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5L19 19M5 19L19 5"/></svg><span>Fechar</span></button></header><main></main></dialog>';
       dialog=root.querySelector('dialog');
       root.addEventListener('input',escrever);
       root.addEventListener('change',escrever);
@@ -2323,6 +2377,462 @@
     desenho();ac('voltar').focus({preventScroll:true});return true;
   }
 
-  const css=":host{all:initial;--oro:#76e7d3;--ink:#0f1e29;--edge:#435967;--txt:#f5f1e8;--mut:#bfd0d9}\n*{box-sizing:border-box}\ndialog{padding:0;position:fixed;inset:0;margin:auto;width:min(620px,96vw);max-width:none;max-height:94vh;max-height:94dvh;overflow:hidden;background:linear-gradient(145deg,#172e3a,#0c1620 64%);color:var(--txt);border:1px solid #667e85;border-radius:20px;box-shadow:0 28px 94px #000a;font:16px/1.4 system-ui,sans-serif;color-scheme:dark;text-align:left}\ndialog[open]{display:flex;flex-direction:column}\ndialog::backdrop{background:#040b13d9;backdrop-filter:blur(5px)}\nheader,.row,.vistas,nav,.pills,.insp{display:flex;align-items:center;gap:8px}\nheader,.row{justify-content:space-between}\nheader{padding:13px 20px;background:linear-gradient(125deg,#1e3947,#172732);border-bottom:1px solid var(--edge)}\nheader b,header span{display:block}header b{font:600 22px Georgia,serif}header span,.label{color:var(--oro);text-transform:uppercase;font-weight:750;font-size:12px;letter-spacing:1.4px}\nmain{overflow:auto;overscroll-behavior:contain;padding:14px 20px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin}\nnav{margin:0 0 15px;border-bottom:1px solid var(--edge);padding-bottom:11px}\nbutton,summary{font:600 15px/1.35 system-ui,sans-serif;cursor:pointer;color:inherit;min-height:44px;padding:10px 13px;touch-action:manipulation}\nbutton{border:1px solid #536d7c;box-shadow:0 3px #081521;background:linear-gradient(#2c4657,#1d3444);border-radius:11px;text-align:center;overflow-wrap:anywhere}\nbutton:focus-visible,summary:focus-visible{outline:3px solid var(--oro);outline-offset:2px}\nbutton:not(:disabled):hover{border-color:var(--oro);filter:brightness(1.08)}\nbutton:not(:disabled):active{transform:translateY(2px);box-shadow:none}\nbutton:disabled{opacity:.46;cursor:default}nav button,.pills button{flex:1;padding:7px;font-size:14px}\nnav button,.alt{background:transparent;box-shadow:none}\n.ativo{background:#0c1924;border-color:var(--oro);color:var(--oro);box-shadow:inset 0 -3px var(--oro)}\n.prim,.sec{width:100%;margin:6px 0}.prim{background:var(--oro);color:#12202b;border-color:#fffc;box-shadow:0 3px #08131d;font-weight:800}\nh2{font:600 clamp(22px,4.3vw,29px)/1.12 Georgia,serif;margin:7px 0 13px;text-wrap:balance}\nh3{font-size:16px;margin:15px 0 7px}.mi{color:var(--mut);font-size:14px}p{margin:8px 0 12px;overflow-wrap:anywhere}\n.paper,.aviso,.nota{border-left:3px solid var(--oro);background:#fff1;padding:12px 14px;border-radius:0 10px 10px 0;margin-bottom:12px}\n.aviso{background:#12272a;color:#c5f5e7;border-color:#81d5b8;font-size:14px}\n.nota p{margin-bottom:0}.row{margin:10px 0}.stack{display:grid;gap:8px;flex:1}.stack button:not(.prim){text-align:left}.pills{flex-wrap:wrap;margin:12px 0}.pills button{flex:1 0 auto}\ndetails{margin:9px 0;border-bottom:1px solid var(--edge)}summary{padding-left:0}\n.vistas{justify-content:center;gap:0;isolation:isolate}.flecha{min-width:44px;font:28px/1 Georgia,serif;padding:7px;z-index:2}\n.scene{--tam:150px;--z:75px;width:202px;height:220px;display:grid;place-items:center;perspective:660px;touch-action:pan-y;user-select:none;position:relative}\n.obj{width:var(--tam);height:var(--tam);position:relative;transform-style:preserve-3d;transform:rotateY(var(--graus));}\n.lado{position:absolute;inset:0;transform:rotateY(var(--ang)) translateZ(var(--z));backface-visibility:hidden;background:linear-gradient(140deg,#425969,#0e2131);border:1px solid #9fb5b9;border-radius:9px;box-shadow:inset 0 0 26px #0004;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}\n.l0{--ang:0deg}.l1{--ang:90deg}.l2{--ang:180deg}.l3{--ang:270deg}\n.lado small{font:11px ui-monospace,monospace;letter-spacing:2px;color:#f4e7c7}\n.lado b{font:600 14px Georgia,serif}.plano .lado{display:none;transform:none}.plano .lado.atual{display:flex}\n.arte{width:97px;height:75px;position:relative;border:3px solid #0f1d26;box-shadow:0 5px 8px #0006,inset 0 0 8px #0008;background:#123144}\n.arte i{display:block;position:absolute}\n.costa{background:linear-gradient(140deg,#a6c1cb,#345a70 60%,#192d3c);border:5px ridge #b68a59}\n.costa i:nth-child(1){width:4px;left:47%;inset-block:0;background:#c29268;z-index:1}\n.costa i:nth-child(2){height:4px;top:39%;inset-inline:0;background:#c29268;z-index:1}\n.costa i:nth-child(3){border-radius:100% 100% 8% 8%;bottom:0;left:23%;width:20px;height:32px;background:#1d3138;box-shadow:0 -13px 0 -3px #1d3138}\n.costa i:nth-child(4){width:50%;height:100%;right:0;background:linear-gradient(108deg,transparent 27%,#fff4 30%,transparent 52%)}\n.costa.a1 i:nth-child(3){left:50%}.costa.a2 i:nth-child(3){opacity:0}.costa.a3 i:nth-child(3){left:38%}\n.banco{border-radius:11px;background:repeating-linear-gradient(30deg,#88785b,#88785b 1px,#726348 2px,#726348 4px);border-color:#ceb589}\n.banco i:nth-child(1){inset:10px -3px auto;height:5px;background:repeating-linear-gradient(90deg,#564c43 0 2px,#e4cf9e 2px 4px)}\n.banco i:nth-child(2){left:29px;top:23px;background:#e8e4cc;width:45px;height:30px;transform:rotate(-4deg);border:1px solid #dec7a1}\n.banco i:nth-child(3){top:4px;left:14px;height:33px;width:9px;background:#cf6254;border:1px solid #ffb497;border-radius:3px;transform:rotate(15deg)}\n.banco i:nth-child(4){background:repeating-linear-gradient(90deg,#121c26 0 2px,transparent 2px 3px);left:35px;top:31px;width:31px;height:14px}\n.banco.a1 i:nth-child(3){transform:rotate(-35deg)}.banco.a2 i:nth-child(2){background:#b7c5bf}.banco.a3 i:nth-child(3){left:69px;background:#c67536}\n.eco{border-color:#92bfdc;border-radius:4px 4px 13px 4px;background:repeating-linear-gradient(90deg,#164768 0 8px,#338194 8px 9px)}\n.eco i:nth-child(1){left:32px;top:12px;width:25px;height:26px;background:#07151e;border:3px inset #4b585d;box-shadow:0 1px 4px #000}\n.eco i:nth-child(2){left:8px;right:8px;bottom:0;height:14px;background:repeating-linear-gradient(90deg,#ecb964 0 5px,#113049 5px 9px)}\n.eco i:nth-child(3){top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:var(--oro);box-shadow:0 0 7px var(--oro)}\n.eco.a2 i:nth-child(4),.eco.a3 i:nth-child(4){bottom:10px;left:14px;width:13px;height:7px;border:2px solid #e1ebff;border-bottom:none}\n@media(max-width:560px){main{padding:10px 14px 20px}header{padding:9px 14px}header b{font-size:19px}.insp{flex-direction:column;gap:0}.scene{height:179px;--tam:139px;--z:69.5px}.insp .stack{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}.insp .stack p{width:100%;margin:1px 0}.insp .alt{order:1}nav{margin-bottom:10px}.pills button{font-size:13px}.insp .label{order:0}.insp p{order:2}.insp .prim{order:3}.mi{margin:6px 0}.paper{padding:10px}}\n@media(max-height:460px){header{padding:4px 14px}header span{display:none}main{padding-block:6px}}\n\n.bancada{border:1px solid #607582;border-radius:14px;background:#152733;padding:14px 12px;margin-bottom:14px}\n.bancada .mesa{display:flex;align-items:center;gap:18px;justify-content:center;perspective:420px;margin-top:10px}\n.mesa .arte{flex:none;transform:rotateY(16deg) rotateX(8deg);box-shadow:4px 4px #06121a,6px 10px 12px #0005}\n.mesa .vista1{transform:rotateY(-15deg) rotateX(4deg)}\n.mesa .vista2{transform:rotateY(-26deg) rotateX(-3deg)}\n.mesa .banco.a2 i:nth-child(3){left:57px;transform:rotate(-18deg)}\n.bancada .pills{margin-bottom:0}\n.convites{background:linear-gradient(150deg,#483b31,#8f714e);border:2px solid #b1926e;border-radius:7px}\n.convites i{width:72px;height:29px;left:9px;top:22px;background:repeating-linear-gradient(90deg,#e6cca0 0 22px,#876641 22px 23px);border:2px solid #ffe5af;border-radius:3px;box-shadow:0 3px 4px #0006;transform:rotate(10deg)}\n.convites i:nth-child(2){transform:translateY(-8px) rotate(-12deg)}\n.convites i:nth-child(3){transform:translateY(9px) rotate(6deg)}\n.convites i:nth-child(4){width:16px;height:16px;top:30px;left:38px;background:radial-gradient(#cc7553,#993729);border-radius:50%;border:2px solid #c35c3e}\n.convites.a1 i:nth-child(3){transform:rotate(-28deg)}.convites.a2 i:nth-child(3){transform:rotate(0deg) translateY(16px)}.convites.a3 i:nth-child(2){transform:translateY(-18px)}\n.bancada{padding:0 13px}.bancada[open]{padding-bottom:10px}.bancada[open] .label{display:none}\n.pills button{white-space:normal;max-width:100%;overflow-wrap:anywhere}\n.stack,.insp,.insp .stack,.vistas{min-width:0}.stack{grid-template-columns:minmax(0,1fr)}\n.stack .prim{margin-block:3px}.pills.fontes{gap:6px}\n.papel{border:none;margin:3px 0}.papel summary{color:var(--mut);font-size:14px}\ndialog{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);max-height:min(95dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px))}\n@media(max-width:560px){\n .pills{margin-block:7px}.insp .pills{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}.insp{gap:0}\n .insp .stack{width:100%}.scene{width:min(196px,54vw);height:165px;--tam:129px;--z:64.5px}\n .lado{gap:6px}.label{letter-spacing:1px;font-size:11px}\n .row{margin:7px 0}p{margin:5px 0 8px}.paper,.aviso,.nota{margin-bottom:8px}\n h3{margin:8px 0 6px}h2{font-size:22px;margin:6px 0 9px}nav{padding-bottom:7px;margin-bottom:9px}\n main{padding:10px 12px 14px}header{padding:7px 14px}\n .bancada .mesa{gap:9px;font-size:14px}.bancada .mesa strong{overflow-wrap:anywhere}\n}\n@media(max-height:480px) and (min-width:561px){\n header{padding:4px 16px}header span{display:none}main{padding-top:6px}nav{margin-bottom:6px;padding-bottom:4px}.scene{height:161px;--tam:130px;--z:65px}\n}\nsummary{list-style:none}summary::-webkit-details-marker{display:none}\nsummary:before{content:'›';display:inline-block;width:17px;color:var(--oro);font:bold 20px/1 Georgia}\ndetails[open]>summary:before{transform:rotate(90deg);transform-origin:28% 53%}\n@media(max-height:510px) and (min-width:700px){\n dialog{width:min(95vw,910px)}\n main[data-tela=inicio]{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:5px 19px;align-items:start;padding:7px 15px}\n main[data-tela=inicio] nav{grid-row:1;grid-column:1;margin:0}\n main[data-tela=inicio] .label,main[data-tela=inicio] h2,main[data-tela=inicio] .paper,main[data-tela=inicio] .papel{grid-column:1;margin:1px 0}\n main[data-tela=inicio] h2{font-size:21px}\n main[data-tela=inicio] .paper{padding:7px 10px;font-size:14px}\n main[data-tela=inicio] .row{grid-area:1/2;margin:0;align-self:center}\n main[data-tela=inicio] .insp{display:grid;grid-template-columns:1fr 1fr;grid-area:2/2/6/3;gap:6px}\n main[data-tela=inicio] .insp .vistas{grid-column:1;gap:0}\n main[data-tela=inicio] .scene{width:127px;--tam:104px;--z:52px;height:132px}\n main[data-tela=inicio] .lado{gap:2px}.lado .arte{transform:scale(.88)}\n main[data-tela=inicio] .flecha{min-width:34px;padding:2px}\n main[data-tela=inicio] .insp .stack{gap:4px}\n main[data-tela=inicio] .insp .stack p{margin:0;font-size:13px}\n main[data-tela=inicio] .insp .stack button{font-size:13px;padding:4px;margin:0}\n main[data-tela=inicio] .insp .label{display:none}\n main[data-tela=inicio] .insp .pills{grid-column:1/-1;gap:4px;margin:2px 0}\n main[data-tela=inicio] .insp .pills button{font-size:12px;padding:4px}\n}\n@media(max-width:360px), (max-height:690px) and (max-width:560px){\n header{padding:4px 10px}header span{display:none}header b{font-size:18px}\n main{padding:6px 10px 10px;font-size:14px}h2{font-size:19px;margin:6px 0}\n button{font-size:14px;padding:6px 8px}\n .paper,.aviso,.nota{padding:6px 8px}\n .row,.pills{margin:4px 0}.insp .stack p{font-size:13px}\n .scene{height:127px;--tam:102px;--z:51px}.lado{gap:1px}.lado .arte{transform:scale(.9)}\n main[data-tela=inicio] .insp .pills{display:flex;gap:4px}\n main[data-tela=inicio] .insp .pills button{padding:4px 3px;font-size:12px}\n}\n\ntextarea,select{font:inherit;color:var(--txt);background:#0b1720;border:1px solid var(--edge);border-radius:9px;padding:10px;min-height:44px}\ntextarea{display:block;width:100%;margin:5px 0 10px;resize:vertical}\nselect{min-width:72px}\n.opinar label:not(.mi){display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0}\n.curso{margin:12px 0;color:var(--mut);font-size:14px}\n.curso strong,.pericia button,.preguntas b,.perguntas b{color:var(--oro)}\n.faixa{display:flex;gap:4px;margin-top:7px}\n.faixa i{flex:1;height:6px;border-radius:3px;background:#445663}\n.faixa .sim{background:var(--oro)}\n.faixa .talvez{background:#a4b5c1}\n.retorno{margin:12px 0;padding:12px 16px;border:1px solid #70bea7;border-radius:10px;color:#d4ffed;background:#17413870}\n.anotar,.voz,.oficio{margin:1px 0;border-color:#344e5d}\n.anotar summary,.voz summary,.oficio summary{font-size:14px;color:var(--mut)}\n.oficio summary{color:var(--oro)}.pills .mi{font-size:13px}\n.perguntas b{margin-right:6px;font:600 14px system-ui}\n.papel summary,.anotar summary,.voz summary,.oficio summary,button,summary{min-height:44px}\n@media(max-height:470px) and (min-width:600px){\n dialog{width:min(820px,98vw)}\n main[data-tela=inicio]{display:grid;grid-template-columns:40% minmax(0,1fr);column-gap:14px;align-content:start}\n main[data-tela=inicio] nav{grid-column:1/-1;grid-row:1;margin:0 0 4px;padding:0}\n main[data-tela=inicio]>.label{grid-column:1;grid-row:2}\n main[data-tela=inicio]>h2{grid-column:1;grid-row:3;font-size:19px}\n main[data-tela=inicio]>.paper{grid-column:1;grid-row:4;font-size:14px}\n main[data-tela=inicio]>.row{grid-column:2;grid-row:2;margin:0}\n main[data-tela=inicio]>.insp{grid-column:2;grid-row:3/7;display:grid;grid-template-columns:minmax(150px,1fr) 1fr;gap:4px}\n main[data-tela=inicio]>.insp .pills{grid-column:1/-1;gap:4px;margin:2px 0}\n main[data-tela=inicio]>.insp .pills button{padding:4px;font-size:12px}\n main[data-tela=inicio]>.insp .scene{height:123px;--tam:96px;--z:48px}\n main[data-tela=inicio]>.insp .arte{transform:scale(.78)}\n main[data-tela=inicio]>.insp .stack p{margin:0;font-size:13px}\n main[data-tela=inicio]>.insp .stack .label{display:none}\n main[data-tela=inicio]>.insp .stack button{margin:0;padding:4px;font-size:13px}\n main[data-tela=inicio] .lado{gap:1px}main[data-tela=inicio] .flecha{padding:1px}\n main[data-tela=inicio]>.papel{grid-column:1;grid-row:5}\n main[data-tela=inicio]>.anotar{grid-column:1;grid-row:6}\n}\n.preparar{display:flex;align-items:start;justify-content:space-between;gap:8px}\n.preparar>details{min-width:0;flex:1;border-bottom:0}\n.preparar>button{max-width:49%;margin:0}\n.preparar:has(>p),.preparar:has(details[open]){display:block}\n.preparar:has(>p)>button,.preparar:has(details[open])>button{max-width:100%}\n.opinar label:has(select[data-nota=valor]){display:block}\nselect[data-nota=valor]{display:block;width:100%;max-width:100%;margin-top:8px}\n.lado-ata,.lado-controle{min-width:0}\nmain[data-tela=fim] .lado-controle .mi{margin-block:6px}\nmain[data-tela=fim] .lado-controle button{margin:4px 0}\n@media(min-width:850px) and (min-height:490px), (min-width:700px) and (max-height:490px){\n dialog:has(main[data-tela=ata]),dialog:has(main[data-tela=fim]){width:min(920px,96vw)}\n main[data-tela=ata],main[data-tela=fim]{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}\n main:is([data-tela=ata],[data-tela=fim])>:is(nav,h2,.aviso){grid-column:1/-1}\n}\n@media(min-width:700px) and (max-height:490px){\n main:is([data-tela=ata],[data-tela=fim]){font-size:14px;padding-block:4px}\n main:is([data-tela=ata],[data-tela=fim]) h2{font-size:19px;margin:3px 0}\n main:is([data-tela=ata],[data-tela=fim]) :is(button,summary){font-size:13px;padding:4px 8px}\n main:is([data-tela=ata],[data-tela=fim]) :is(details,.pills,h3,.mi,.paper,.retorno){margin-block:3px}\n main[data-tela=inicio]>.vias{grid-column:2;grid-row:5;gap:4px;margin:0}\n main[data-tela=inicio]>.vias button{padding-inline:4px;font-size:12px}\n main[data-tela=inicio]>.insp{grid-area:3/2/5/3}\n main[data-tela=inicio]>.preparar{grid-column:2;grid-row:6}\n main[data-tela=inicio]>.papel{grid-row:5/7;align-self:center}\n main[data-tela=inicio]>.row{grid-column:2;grid-row:1}\n main[data-tela=inicio]>nav{grid-column:1;grid-row:1}\n main[data-tela=inicio]>.insp{grid-row:2/5}\n main[data-tela=inicio]>.insp .flecha{min-width:44px}\n main[data-tela=inicio]>.insp .scene{min-width:100px;width:108px}\n}\n@media(max-width:560px) and (min-width:361px) and (max-height:880px){\n main[data-tela=inicio] .scene{height:147px;--tam:121px;--z:60.5px}\n main[data-tela=inicio] .lado{gap:3px}\n main[data-tela=inicio] .paper{padding:8px 10px;font-size:15px}\n main[data-tela=inicio] .row{margin:3px 0}\n}\n@media(max-width:360px){\n main[data-tela=inicio] .vias{display:grid;grid-template-columns:1fr 1fr;gap:5px}\n .preparar>button{padding-inline:4px;font-size:13px}\n}\n\n.voz{border-left:3px solid #71c9b7;padding-left:10px}\n.voz summary{color:#a9e1d5}\n.voz .paper{border-color:#71c9b7;margin:4px 0;padding:8px 10px}\n.pills.fontes button,.oficio button{white-space:normal;min-width:0}\n.voz,.oficio{overflow-wrap:anywhere;min-width:0}\nmain[data-tela=inicio]>.voz{margin:4px 0}\nmain[data-tela=inicio]>.voz>summary{min-height:40px;padding:9px 0}\nmain[data-tela=limite] .stack button{width:100%;font-size:14px}\n@media(min-width:770px){\n  dialog:has(main[data-tela=limite]){width:min(920px,96vw)}\n  main[data-tela=limite]{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}\n  main[data-tela=limite] nav,main[data-tela=limite] h2{grid-column:1/-1}\n}\n@media(min-width:650px) and (max-height:530px){\n main[data-tela=inicio]>.voz{grid-column:1;grid-row:5}\n main[data-tela=inicio]>.papel{grid-column:1;grid-row:6}\n}\n.fala{color:#dcf7f1;padding:7px 12px;font:italic 16px/1.35 Georgia,serif;background:#162f36;border-left:3px solid #71c9b7}\n.fala strong{font:600 14px/1.4 system-ui,sans-serif;color:#a9e1d5}.fala small{display:block;color:#b6ced1;font:13px/1.4 system-ui,sans-serif;margin-top:5px}\nmain[data-tela=limite] .pills{margin:3px 0}\nmain[data-tela=limite] .pills button{min-width:0;flex:1 1 120px}\nmain[data-tela=limite] .lado-controle h3{margin:9px 0 6px}\nmain[data-tela=limite] .stack{gap:6px}\nmain[data-tela=limite] .stack button{padding:8px 10px}\n.leitura,.primeira{min-width:0}\n@media(min-width:780px){\n dialog:has(main[data-tela=leitura]){width:min(920px,96vw)}\n main[data-tela=leitura]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:start}\n main[data-tela=leitura]>:is(nav,h2,.label,.aviso){grid-column:1/-1}\n main[data-tela=leitura]>.primeira{grid-column:2;grid-row:4/8}\n main[data-tela=leitura]:has(.aviso)>.primeira{grid-row:5/9}\n main[data-tela=leitura]>.paper,main[data-tela=leitura]>.leitura{grid-column:1}\n main[data-tela=leitura] .primeira h3{margin-top:4px}\n main[data-tela=leitura]>.paper{margin-top:0}\n dialog:has(main[data-tela=inicio] .voz[open]){width:min(940px,96vw)}\n main[data-tela=inicio]:has(.voz[open]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}\n main[data-tela=inicio]:has(.voz[open])>nav{grid-column:1/-1;grid-row:1}\n main[data-tela=inicio]:has(.voz[open])>:is(.voz,.paper,.label,h2,details){grid-column:1}\n main[data-tela=inicio]:has(.voz[open])>.row{grid-area:2/2}\n main[data-tela=inicio]:has(.voz[open])>.insp{grid-area:3/2/5/3}\n main[data-tela=inicio]:has(.voz[open])>.vias{grid-area:5/2}\n main[data-tela=inicio]:has(.voz[open])>.papel{grid-column:1;grid-row:auto}\n main[data-tela=inicio]:has(.voz[open])>.preparar{grid-area:6/2}\n main[data-tela=inicio]:has(.voz[open])>.voz{grid-row:5/7}\n}\n@media(min-width:780px){\n main[data-tela=leitura]>.aviso{grid-column:1;margin:0 0 8px;padding:8px 10px}\n main[data-tela=leitura]:has(.aviso)>.primeira{grid-row:4/8}\n main[data-tela=leitura] .nota{margin:0 0 8px;padding:9px 12px}\n main[data-tela=inicio]:has(.voz[open]) .scene{width:142px;height:165px;--tam:120px;--z:60px}\n main[data-tela=inicio]:has(.voz[open]) .insp .stack{gap:3px}\n main[data-tela=inicio]:has(.voz[open]) .insp p{font-size:14px;margin:2px 0}\n main[data-tela=inicio]:has(.voz[open]) .voz .paper{font-size:15px}\n}\n";
+  const css=`
+:host{all:initial;--oro:#76e7d3;--ink:#0f1e29;--edge:#435967;--txt:#f5f1e8;--mut:#bfd0d9}
+*{box-sizing:border-box}
+dialog{padding:0;position:fixed;inset:0;margin:auto;width:min(620px,96vw);max-width:none;max-height:94vh;max-height:94dvh;overflow:hidden;background:linear-gradient(145deg,#172e3a,#0c1620 64%);color:var(--txt);border:1px solid #667e85;border-radius:20px;box-shadow:0 28px 94px #000a;font:16px/1.4 system-ui,sans-serif;color-scheme:dark;text-align:left}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#040b13d9;backdrop-filter:blur(5px)}
+header,.row,.vistas,nav,.pills,.insp{display:flex;align-items:center;gap:8px}
+header,.row{justify-content:space-between}
+header{padding:13px 20px;background:linear-gradient(125deg,#1e3947,#172732);border-bottom:1px solid var(--edge)}
+header b,header span{display:block}header b{font:600 22px Georgia,serif}header span,.label{color:var(--oro);text-transform:uppercase;font-weight:750;font-size:12px;letter-spacing:1.4px}
+main{overflow:auto;overscroll-behavior:contain;padding:14px 20px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin}
+nav{margin:0 0 15px;border-bottom:1px solid var(--edge);padding-bottom:11px}
+button,summary{font:600 15px/1.35 system-ui,sans-serif;cursor:pointer;color:inherit;min-height:44px;padding:10px 13px;touch-action:manipulation}
+button{border:1px solid #536d7c;box-shadow:0 3px #081521;background:linear-gradient(#2c4657,#1d3444);border-radius:11px;text-align:center;overflow-wrap:anywhere}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+button:not(:disabled):hover{border-color:var(--oro);filter:brightness(1.08)}
+button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.46;cursor:default}nav button,.pills button{flex:1;padding:7px;font-size:14px}
+nav button,.alt{background:transparent;box-shadow:none}
+.ativo{background:#0c1924;border-color:var(--oro);color:var(--oro);box-shadow:inset 0 -3px var(--oro)}
+.prim,.sec{width:100%;margin:6px 0}.prim{background:var(--oro);color:#12202b;border-color:#fffc;box-shadow:0 3px #08131d;font-weight:800}
+h2{font:600 clamp(22px,4.3vw,29px)/1.12 Georgia,serif;margin:7px 0 13px;text-wrap:balance}
+h3{font-size:16px;margin:15px 0 7px}.mi{color:var(--mut);font-size:14px}p{margin:8px 0 12px;overflow-wrap:anywhere}
+.paper,.aviso,.nota{border-left:3px solid var(--oro);background:#fff1;padding:12px 14px;border-radius:0 10px 10px 0;margin-bottom:12px}
+.aviso{background:#12272a;color:#c5f5e7;border-color:#81d5b8;font-size:14px}
+.nota p{margin-bottom:0}.row{margin:10px 0}.stack{display:grid;gap:8px;flex:1}.stack button:not(.prim){text-align:left}.pills{flex-wrap:wrap;margin:12px 0}.pills button{flex:1 0 auto}
+details{margin:9px 0;border-bottom:1px solid var(--edge)}summary{padding-left:0}
+.vistas{justify-content:center;gap:0;isolation:isolate}.flecha{min-width:44px;font:28px/1 Georgia,serif;padding:7px;z-index:2}
+.scene{--tam:150px;--z:75px;width:202px;height:220px;display:grid;place-items:center;perspective:660px;touch-action:pan-y;user-select:none;position:relative}
+.obj{width:var(--tam);height:var(--tam);position:relative;transform-style:preserve-3d;transform:rotateY(var(--graus));}
+.lado{position:absolute;inset:0;transform:rotateY(var(--ang)) translateZ(var(--z));backface-visibility:hidden;background:linear-gradient(140deg,#425969,#0e2131);border:1px solid #9fb5b9;border-radius:9px;box-shadow:inset 0 0 26px #0004;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}
+.l0{--ang:0deg}.l1{--ang:90deg}.l2{--ang:180deg}.l3{--ang:270deg}
+.lado small{font:11px ui-monospace,monospace;letter-spacing:2px;color:#f4e7c7}
+.lado b{font:600 14px Georgia,serif}.plano .lado{display:none;transform:none}.plano .lado.atual{display:flex}
+.arte{width:97px;height:75px;position:relative;border:3px solid #0f1d26;box-shadow:0 5px 8px #0006,inset 0 0 8px #0008;background:#123144}
+.arte i{display:block;position:absolute}
+.costa{background:linear-gradient(140deg,#a6c1cb,#345a70 60%,#192d3c);border:5px ridge #b68a59}
+.costa i:nth-child(1){width:4px;left:47%;inset-block:0;background:#c29268;z-index:1}
+.costa i:nth-child(2){height:4px;top:39%;inset-inline:0;background:#c29268;z-index:1}
+.costa i:nth-child(3){border-radius:100% 100% 8% 8%;bottom:0;left:23%;width:20px;height:32px;background:#1d3138;box-shadow:0 -13px 0 -3px #1d3138}
+.costa i:nth-child(4){width:50%;height:100%;right:0;background:linear-gradient(108deg,transparent 27%,#fff4 30%,transparent 52%)}
+.costa.a1 i:nth-child(3){left:50%}.costa.a2 i:nth-child(3){opacity:0}.costa.a3 i:nth-child(3){left:38%}
+.banco{border-radius:11px;background:repeating-linear-gradient(30deg,#88785b,#88785b 1px,#726348 2px,#726348 4px);border-color:#ceb589}
+.banco i:nth-child(1){inset:10px -3px auto;height:5px;background:repeating-linear-gradient(90deg,#564c43 0 2px,#e4cf9e 2px 4px)}
+.banco i:nth-child(2){left:29px;top:23px;background:#e8e4cc;width:45px;height:30px;transform:rotate(-4deg);border:1px solid #dec7a1}
+.banco i:nth-child(3){top:4px;left:14px;height:33px;width:9px;background:#cf6254;border:1px solid #ffb497;border-radius:3px;transform:rotate(15deg)}
+.banco i:nth-child(4){background:repeating-linear-gradient(90deg,#121c26 0 2px,transparent 2px 3px);left:35px;top:31px;width:31px;height:14px}
+.banco.a1 i:nth-child(3){transform:rotate(-35deg)}.banco.a2 i:nth-child(2){background:#b7c5bf}.banco.a3 i:nth-child(3){left:69px;background:#c67536}
+.eco{border-color:#92bfdc;border-radius:4px 4px 13px 4px;background:repeating-linear-gradient(90deg,#164768 0 8px,#338194 8px 9px)}
+.eco i:nth-child(1){left:32px;top:12px;width:25px;height:26px;background:#07151e;border:3px inset #4b585d;box-shadow:0 1px 4px #000}
+.eco i:nth-child(2){left:8px;right:8px;bottom:0;height:14px;background:repeating-linear-gradient(90deg,#ecb964 0 5px,#113049 5px 9px)}
+.eco i:nth-child(3){top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:var(--oro);box-shadow:0 0 7px var(--oro)}
+.eco.a2 i:nth-child(4),.eco.a3 i:nth-child(4){bottom:10px;left:14px;width:13px;height:7px;border:2px solid #e1ebff;border-bottom:none}
+@media(max-width:560px){main{padding:10px 14px 20px}header{padding:9px 14px}header b{font-size:19px}.insp{flex-direction:column;gap:0}.scene{height:179px;--tam:139px;--z:69.5px}.insp .stack{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}.insp .stack p{width:100%;margin:1px 0}.insp .alt{order:1}nav{margin-bottom:10px}.pills button{font-size:13px}.insp .label{order:0}.insp p{order:2}.insp .prim{order:3}.mi{margin:6px 0}.paper{padding:10px}}
+@media(max-height:460px){header{padding:4px 14px}header span{display:none}main{padding-block:6px}}
+
+.bancada{border:1px solid #607582;border-radius:14px;background:#152733;padding:14px 12px;margin-bottom:14px}
+.bancada .mesa{display:flex;align-items:center;gap:18px;justify-content:center;perspective:420px;margin-top:10px}
+.mesa .arte{flex:none;transform:rotateY(16deg) rotateX(8deg);box-shadow:4px 4px #06121a,6px 10px 12px #0005}
+.mesa .vista1{transform:rotateY(-15deg) rotateX(4deg)}
+.mesa .vista2{transform:rotateY(-26deg) rotateX(-3deg)}
+.mesa .banco.a2 i:nth-child(3){left:57px;transform:rotate(-18deg)}
+.bancada .pills{margin-bottom:0}
+.convites{background:linear-gradient(150deg,#483b31,#8f714e);border:2px solid #b1926e;border-radius:7px}
+.convites i{width:72px;height:29px;left:9px;top:22px;background:repeating-linear-gradient(90deg,#e6cca0 0 22px,#876641 22px 23px);border:2px solid #ffe5af;border-radius:3px;box-shadow:0 3px 4px #0006;transform:rotate(10deg)}
+.convites i:nth-child(2){transform:translateY(-8px) rotate(-12deg)}
+.convites i:nth-child(3){transform:translateY(9px) rotate(6deg)}
+.convites i:nth-child(4){width:16px;height:16px;top:30px;left:38px;background:radial-gradient(#cc7553,#993729);border-radius:50%;border:2px solid #c35c3e}
+.convites.a1 i:nth-child(3){transform:rotate(-28deg)}.convites.a2 i:nth-child(3){transform:rotate(0deg) translateY(16px)}.convites.a3 i:nth-child(2){transform:translateY(-18px)}
+.bancada{padding:0 13px}.bancada[open]{padding-bottom:10px}.bancada[open] .label{display:none}
+.pills button{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.stack,.insp,.insp .stack,.vistas{min-width:0}.stack{grid-template-columns:minmax(0,1fr)}
+.stack .prim{margin-block:3px}.pills.fontes{gap:6px}
+.papel{border:none;margin:3px 0}.papel summary{color:var(--mut);font-size:14px}
+dialog{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);max-height:min(95dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px))}
+@media(max-width:560px){
+ .pills{margin-block:7px}.insp .pills{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}.insp{gap:0}
+ .insp .stack{width:100%}.scene{width:min(196px,54vw);height:165px;--tam:129px;--z:64.5px}
+ .lado{gap:6px}.label{letter-spacing:1px;font-size:11px}
+ .row{margin:7px 0}p{margin:5px 0 8px}.paper,.aviso,.nota{margin-bottom:8px}
+ h3{margin:8px 0 6px}h2{font-size:22px;margin:6px 0 9px}nav{padding-bottom:7px;margin-bottom:9px}
+ main{padding:10px 12px 14px}header{padding:7px 14px}
+ .bancada .mesa{gap:9px;font-size:14px}.bancada .mesa strong{overflow-wrap:anywhere}
+}
+@media(max-height:480px) and (min-width:561px){
+ header{padding:4px 16px}header span{display:none}main{padding-top:6px}nav{margin-bottom:6px;padding-bottom:4px}.scene{height:161px;--tam:130px;--z:65px}
+}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+summary:before{content:'›';display:inline-block;width:17px;color:var(--oro);font:bold 20px/1 Georgia}
+details[open]>summary:before{transform:rotate(90deg);transform-origin:28% 53%}
+@media(max-width:360px), (max-height:690px) and (max-width:560px){
+ header{padding:4px 10px}header span{display:none}header b{font-size:18px}
+ main{padding:6px 10px 10px;font-size:14px}h2{font-size:19px;margin:6px 0}
+ button{font-size:14px;padding:6px 8px}
+ .paper,.aviso,.nota{padding:6px 8px}
+ .row,.pills{margin:4px 0}.insp .stack p{font-size:13px}
+ .scene{height:127px;--tam:102px;--z:51px}.lado{gap:1px}.lado .arte{transform:scale(.9)}
+ main[data-tela=inicio] .insp .pills{display:flex;gap:4px}
+ main[data-tela=inicio] .insp .pills button{padding:4px 3px;font-size:12px}
+}
+
+textarea,select{font:inherit;color:var(--txt);background:#0b1720;border:1px solid var(--edge);border-radius:9px;padding:10px;min-height:44px}
+textarea{display:block;width:100%;margin:5px 0 10px;resize:vertical}
+select{min-width:72px}
+.opinar label:not(.mi){display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0}
+.curso{margin:12px 0;color:var(--mut);font-size:14px}
+.curso strong,.pericia button,.preguntas b,.perguntas b{color:var(--oro)}
+.faixa{display:flex;gap:4px;margin-top:7px}
+.faixa i{flex:1;height:6px;border-radius:3px;background:#445663}
+.faixa .sim{background:var(--oro)}
+.faixa .talvez{background:#a4b5c1}
+.retorno{margin:12px 0;padding:12px 16px;border:1px solid #70bea7;border-radius:10px;color:#d4ffed;background:#17413870}
+.anotar,.voz,.oficio{margin:1px 0;border-color:#344e5d}
+.anotar summary,.voz summary,.oficio summary{font-size:14px;color:var(--mut)}
+.oficio summary{color:var(--oro)}.pills .mi{font-size:13px}
+.perguntas b{margin-right:6px;font:600 14px system-ui}
+.papel summary,.anotar summary,.voz summary,.oficio summary,button,summary{min-height:44px}
+.preparar{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.preparar>details{min-width:0;flex:1;border-bottom:0}
+.preparar>button{max-width:49%;margin:0}
+.preparar:has(>p),.preparar:has(details[open]){display:block}
+.preparar:has(>p)>button,.preparar:has(details[open])>button{max-width:100%}
+.opinar label:has(select[data-nota=valor]){display:block}
+select[data-nota=valor]{display:block;width:100%;max-width:100%;margin-top:8px}
+.lado-ata,.lado-controle{min-width:0}
+main[data-tela=fim] .lado-controle .mi{margin-block:6px}
+main[data-tela=fim] .lado-controle button{margin:4px 0}
+.voz{border-left:3px solid #71c9b7;padding-left:10px}
+.voz summary{color:#a9e1d5}
+.voz .paper{border-color:#71c9b7;margin:4px 0;padding:8px 10px}
+.pills.fontes button,.oficio button{white-space:normal;min-width:0}
+.voz,.oficio{overflow-wrap:anywhere;min-width:0}
+main[data-tela=inicio]>.voz{margin:4px 0}
+main[data-tela=inicio]>.voz>summary{min-height:40px;padding:9px 0}
+main[data-tela=limite] .stack button{width:100%;font-size:14px}
+@media(min-width:770px){
+  dialog:has(main[data-tela=limite]){width:min(920px,96vw)}
+  main[data-tela=limite]{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
+  main[data-tela=limite] nav,main[data-tela=limite] h2{grid-column:1/-1}
+}
+.fala{color:#dcf7f1;padding:7px 12px;font:italic 16px/1.35 Georgia,serif;background:#162f36;border-left:3px solid #71c9b7}
+.fala strong{font:600 14px/1.4 system-ui,sans-serif;color:#a9e1d5}.fala small{display:block;color:#b6ced1;font:13px/1.4 system-ui,sans-serif;margin-top:5px}
+main[data-tela=limite] .pills{margin:3px 0}
+main[data-tela=limite] .pills button{min-width:0;flex:1 1 120px}
+main[data-tela=limite] .lado-controle h3{margin:9px 0 6px}
+main[data-tela=limite] .stack{gap:6px}
+main[data-tela=limite] .stack button{padding:8px 10px}
+.leitura,.primeira{min-width:0}
+
+/* Caderno. A faixa de navegação não acompanha a rolagem das provas. */
+dialog{
+ inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ max-height:min(97dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px));
+ background:radial-gradient(ellipse at top right,#254457,transparent 56%),linear-gradient(156deg,#162d3a,#09141f 80%);
+ border-color:#637f8b;box-shadow:0 30px 90px #01060b99;overflow-wrap:anywhere
+}
+header{flex:none;padding:10px 18px;gap:14px;background:#07141e52}
+header b{font-size:20px}
+header nav{flex:1;max-width:400px;margin:0 0 0 auto;padding:0;border:0;gap:5px}
+header nav button{white-space:nowrap;border:1px solid transparent;color:#c9d9e1;flex:1 1 auto}
+header nav button:disabled{opacity:1;color:#91a7b3}
+header nav .ativo{box-shadow:inset 0 -3px var(--oro);background:#091923;color:var(--oro);border-color:#455f6d}
+.sair{display:flex;align-items:center;justify-content:center;padding:6px 9px;gap:5px}
+.sair span{letter-spacing:0;color:inherit;text-transform:none;font-size:14px}
+main{min-height:0;scroll-padding-block:10px;padding:18px 22px 22px}
+main>*{min-width:0}main>h2:first-child{margin-top:0}
+main section{min-width:0}
+main button{background:linear-gradient(#314f61,#203848);border-color:#5b7685;box-shadow:inset 0 1px #ffffff15,0 3px 0 #04111d}
+main button.alt{background:#11232f;box-shadow:none}
+main button.prim{background:linear-gradient(#ffffff29,transparent 65%,#0001),var(--oro);border-color:#ffffff85;box-shadow:inset 0 1px #ffffff4a,0 3px 0 #060f18}
+main button.ativo{background:#0b1b26;border-color:var(--oro);box-shadow:inset 0 -3px var(--oro)}
+main .stack button.ativo{text-align:left;border-left-width:4px;box-shadow:inset 0 1px #fff1}
+main .confianca button.ativo{color:#a1f4db;border-color:#7adbc0;background:#103331;box-shadow:inset 0 -3px #7adbc0}
+main .confianca{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+main :is(.nota,.paper,.retorno,.aviso){padding:10px 13px;margin:0 0 10px}
+.nota p{margin-top:4px}
+.nota .label{font-size:12px;letter-spacing:1px}
+.row strong{color:#a5ecd9}
+summary{display:flex;align-items:center;line-height:1.26}
+summary:before{flex:none}
+summary:hover,details[open]>summary{color:var(--oro)}
+summary:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #a6f6de;outline-offset:2px}
+textarea,select{font-size:16px;min-width:0;max-width:100%}
+dialog .opinar label select{min-width:66px}
+.prim,.sec{margin-block:4px}
+.consultas,.acoes,.assinar,.proximos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.consultas>:only-child,.acoes>:only-child,.proximos :is([data-a=rever],[data-a=retomar]){grid-column:1/-1}
+.consultas>*{min-width:0}
+.consultas details{margin:0;border-radius:10px;border:1px solid #445e6b;background:#0d1f2b9e;padding:0 9px}
+.consultas details[open]{grid-column:1/-1;padding-bottom:9px}
+.consultas summary{color:#ccdee6;padding:5px 0;font-size:14px}
+.consultas details.oficio summary{color:#a5e6d7}
+.consultas summary:before{width:15px}
+.consultas .pericia button{height:auto;min-height:100%}
+main :is(.acoes,.assinar,.proximos,.consultas) button{margin:0}
+main .pericia button{padding:6px;font-size:14px}
+main .lado-controle h3:first-child,main :is(.leitura,.primeira,.lado-ata,.lado-controle,.provas,.passos)>:first-child{margin-top:0}
+main :is(.leitura,.primeira,.lado-ata,.lado-controle,.provas,.passos)>:last-child{margin-bottom:0}
+main[data-tela=fim] .lado-ata>.label{margin-bottom:7px}
+main .lado-controle .fontes button{flex:1 1 auto;min-width:0}
+main .provas .mi{margin-bottom:0}
+main[data-tela=campo] .row{margin-top:0}
+main[data-tela=campo] .row .alt{font-size:14px}
+main .consultas .opinar label:has(select[data-nota=valor]){display:block}
+main[data-tela=arquivo]>details{border:1px solid var(--edge);background:#0b1c2777;border-radius:10px;padding:0 10px}
+main[data-tela=arquivo]>details[open]{padding-bottom:8px}
+main[data-tela=escolher] .perguntas{margin-bottom:12px}
+@media(min-width:700px){
+ dialog:has(main:is([data-tela=campo],[data-tela=leitura],[data-tela=ata],[data-tela=fim],[data-tela=limite],[data-tela=escolher],[data-tela=arquivo])){width:min(960px,96vw)}
+ main:is([data-tela=campo],[data-tela=leitura],[data-tela=ata],[data-tela=fim],[data-tela=limite]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start;column-gap:24px
+ }
+ main:is([data-tela=campo],[data-tela=leitura],[data-tela=ata],[data-tela=fim],[data-tela=limite])>:not(section){grid-column:1/-1}
+ main:is([data-tela=campo],[data-tela=leitura],[data-tela=ata],[data-tela=fim],[data-tela=limite])>section+section{border-left:1px solid var(--edge);padding-left:22px}
+ main .perguntas{grid-template-columns:1fr 1fr}
+ main .provas .insp{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ main .provas .scene{width:120px;--tam:110px;--z:55px;height:146px}
+ main .provas .lado{gap:3px}
+ main .provas .flecha{padding:0}
+ main .provas .vias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+@media(min-width:920px){main .perguntas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:699px){
+ header{padding:6px 10px;gap:8px}
+ header>div,header .sair span{display:none}
+ header nav{max-width:none}
+ .sair{width:44px;flex:none}
+ main{padding:13px 14px 15px}
+ main section+section{margin-top:13px}
+ main h2{margin:5px 0 12px;font-size:22px}
+ main h3{margin:10px 0 7px}
+ main .mi{font-size:14px;line-height:1.35}
+ main :is(.stack,.pills,.consultas,.proximos,.assinar,.acoes){gap:7px}
+ main .pills button{font-size:14px;padding:6px}
+ main .pills{margin:8px 0}
+ main .consultas details{padding-inline:7px}
+ main :is(.assinar,.proximos,.acoes) button{font-size:14px;padding:6px}
+ main .provas .insp .stack button{margin:0}
+}
+@media(max-height:550px) and (min-width:700px),(max-width:360px),(max-height:740px) and (max-width:699px){
+ dialog{border-radius:15px;line-height:1.28}
+ header{padding:4px 10px;gap:6px}
+ header>div>span{display:none}
+ header nav button{padding:5px 4px}
+ main{font-size:14px;padding:7px 10px 10px}
+ main h2{font-size:19px;line-height:1.13;margin:3px 0 7px}
+ main h3{font-size:15px;margin:5px 0}
+ main .mi{line-height:1.26;margin:5px 0}
+ main .label{font-size:11px;letter-spacing:.9px}
+ main :is(button:not(.flecha),summary,.pills button){font-size:14px;line-height:1.22;padding:4px 6px}
+ main .consultas summary{padding:3px 0}
+ main .consultas details{padding-inline:6px}
+ main :is(.stack,.pills,.proximos,.assinar,.acoes,.consultas){gap:6px}
+ main :is(details,.pills,.row,.proximos,.assinar,.acoes,.consultas){margin-block:6px}
+ main .consultas details{margin:0}
+ main :is(.nota,.paper,.retorno,.aviso){padding:6px 9px;margin:0 0 6px}
+ main .nota p{margin-top:3px}
+ main .provas .row{margin-block:0 5px}
+ main .provas>details summary{padding:3px 0}
+ main .lado-controle .fontes button{padding:4px 5px}
+ main .confianca button{padding-inline:2px}
+ main section+section{margin-top:8px}
+}
+@media(min-width:700px) and (max-height:550px){
+ header{padding-inline:14px}
+ main{padding-inline:14px}
+ main:is([data-tela=campo],[data-tela=leitura],[data-tela=ata],[data-tela=fim],[data-tela=limite]){column-gap:14px}
+ main:is([data-tela=campo],[data-tela=leitura],[data-tela=ata],[data-tela=fim],[data-tela=limite])>section+section{margin-top:0;padding-left:14px}
+ main:is([data-tela=leitura],[data-tela=campo],[data-tela=fim],[data-tela=ata])>:is(.label,h2,.aviso){grid-column:1}
+ main:is([data-tela=leitura],[data-tela=campo],[data-tela=fim],[data-tela=ata])>section+section{grid-area:1/2/8/3}
+ main .provas .vias{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+main[data-tela=fim] .lado-controle .proximos button{margin:0}
+.proximos:has([data-a=retomar]) :is([data-a=retomar],[data-a=rever]){grid-column:auto}
+main .row details{margin:0;border:none}
+main .row summary{padding:0 4px;justify-content:flex-end}
+main .row:has(details[open]){display:block}
+main .row:has(details[open]) summary{justify-content:start}
+main .row:has(summary) strong{flex:none}
+main .passos .vias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+main .sustentam{display:flex;align-items:center;gap:10px}
+main .sustentam .mi{font-weight:400;flex:1;margin:0}
+main .lado-controle .fontes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+main .lado-controle .fontes:has(:only-child){grid-template-columns:1fr}
+main .lado-controle .fontes:has(button:nth-child(2):last-child:is([data-a=v4],[data-a=v5],[data-a=v6],[data-a=v7])){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+main .arquivo-acoes{display:grid;gap:8px;margin-top:12px}
+main .arquivo-acoes button{margin:0}
+@media(min-width:700px){
+ main .arquivo-acoes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ main .provas .insp{grid-template-columns:220px minmax(0,1fr)}
+ main .provas .scene{width:126px;--tam:108px;--z:54px;height:144px}
+ main .provas .lado{gap:1px}
+ main .provas .lado .arte{transform:scale(.85)}
+ main .provas .insp .stack{gap:5px}
+ main .provas .insp .stack p{margin:0}
+ main .provas .insp .stack button{margin:0;padding:5px}
+}
+@media(min-width:700px) and (max-width:915px){
+ main .provas .insp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ main .provas .vistas{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:4px}
+ main .provas .scene{grid-area:1/1/2/3;justify-self:center;height:120px}
+ main .provas .flecha{width:100%}
+}
+@media(min-width:700px) and (max-height:550px){
+ main[data-tela=limite]>h2{grid-column:1}
+ main[data-tela=limite]>section+section{grid-area:1/2/5/3}
+ main[data-tela=limite] .lado-controle h3{margin:0 0 5px}
+ main[data-tela=limite] .stack button{padding:4px 7px}
+}
+@media(max-width:699px) and (max-height:740px){
+ main[data-tela=campo] .row{margin-bottom:3px;gap:4px}
+ main .row summary{padding-inline:0}
+ main .row:has(summary) strong{flex:1}
+ main .row details{flex:none}
+ main .provas .insp{display:grid;grid-template-columns:116px minmax(0,1fr);gap:10px}
+ main .provas .vistas{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+ main .provas .scene{grid-area:1/1/2/3;width:116px;height:112px;--tam:100px;--z:50px}
+ main .provas .lado{gap:0}
+ main .provas .lado .arte{transform:scale(.82)}
+ main .provas .stack{display:grid;gap:4px}
+ main .provas .stack p{margin:0;font-size:14px}
+ main .provas .stack button{margin:0;padding:2px}
+ main .provas .stack .alt{order:3}
+ main .provas .stack .prim{order:4}
+ main .provas .stack .label{order:1}
+ main .provas .stack p{order:2}
+ main[data-tela=limite] .lado-controle h3{margin:0 0 5px}
+ main[data-tela=limite] .stack button{padding:4px 7px}
+ main[data-tela=ata] .lado-ata .stack button,main[data-tela=leitura] .primeira .stack button{padding:3px 6px}
+ main .sustentam{gap:6px}
+ main .sustentam .mi{max-width:65%}
+}
+/* Aparelhos curtos: manter a evidência ao lado da identificação da fonte. */
+@media(max-width:399px) and (max-height:640px){
+ main:not([data-tela=inicio]){padding:5px 7px 8px}
+ main:not([data-tela=inicio]) h2{text-wrap:pretty;margin-bottom:5px}
+ main:is([data-tela=campo],[data-tela=leitura]) .nota>:is(.label,p){display:inline}
+ main:is([data-tela=campo],[data-tela=leitura]) .nota>.label:after{content:' · '}
+ main .passos>.stack:has(button:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ main .passos>.stack button{padding-inline:4px;text-align:center}
+ main .provas .row{margin-bottom:0}
+ main section+section{margin-top:5px}
+ main .lado-controle .pills{margin-block:5px}
+ main .consultas{margin-block:5px}
+ main .lado-ata .consultas .anotar summary{line-height:1.2}
+ main[data-tela=limite] .stack button{padding-block:3px}
+ main[data-tela=campo] .passos .vias{gap:5px}
+ main[data-tela=campo] .passos .pills{margin:0 0 5px}
+ main[data-tela=leitura] .primeira h3{margin-top:0}
+ main[data-tela=fim] :is(.paper,.retorno){padding:5px 7px}
+}
+
+/* Abertura do caso: fato, contato e peça consultável. */
+.abertura{display:grid;gap:12px;align-items:start}
+.abertura :is(.contexto,.consulta,.preparar,.contatos){min-width:0}
+.abertura .rotulo{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.abertura .saldo{flex:none;color:#b3f1da;border:1px solid #448071;border-radius:18px;padding:2px 9px;background:#133634;font:700 14px/1.3 system-ui}
+.abertura .contexto>.paper{margin:0 0 6px}
+.abertura .contatos,.abertura .preparar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px}
+.abertura .contatos details,.abertura .preparar details{margin:0;min-width:0;border:1px solid var(--edge);border-radius:10px;padding:0 10px;background:#0a192555}
+.abertura .contatos .voz{border-color:#407d76;background:#13363388}
+.abertura :is(.contatos,.preparar) summary{display:flex;align-items:center;flex-wrap:wrap;padding:3px 0;line-height:1.22;font-size:14px}
+.abertura :is(.contatos,.preparar) details[open]{grid-column:1/-1;padding-bottom:8px}
+.abertura :is(.contatos,.preparar):has(details[open])>details{grid-column:1/-1}
+.abertura .preparar>button{max-width:none;margin:0;align-self:stretch;padding:6px}
+.abertura .preparar:has(details[open])>button{grid-column:1/-1}
+.abertura .insp .stack .alt{text-align:center}
+.abertura .insp .stack p{margin:0}
+.abertura .insp .stack button{margin:0;padding:6px 8px}
+.abertura .vias{margin:10px 0 0;gap:6px}
+main[data-tela=inicio] .abertura .vias button{font-size:14px;padding:5px}
+.abertura .consulta .scene{background:radial-gradient(ellipse at 50% 60%,#86e3df21,transparent 73%)}
+.abertura .consulta .lado{box-shadow:inset 0 1px 2px #ffffff48,inset 0 0 16px #0002,0 9px 16px #07132099}
+.abertura .contatos .voz:not([open]) .nome-contato,.abertura .contatos .papel:not([open]) .nome-papel{display:none}
+.abertura .contatos .papel[open] .nome-papel:after{content:" · ";white-space:pre}
+.abertura .consulta{margin:0}
+.abertura .consulta .vias{margin-bottom:0}
+@media(min-width:700px){
+ dialog:has(main[data-tela=inicio]){width:min(960px,96vw)}
+ main[data-tela=inicio] .abertura{grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:10px 22px}
+ .abertura .consulta{grid-area:1/2/3/3;align-self:center}
+ .abertura .preparar{grid-area:2/1}
+ .abertura:has(.contexto details[open]){grid-template-rows:auto 1fr}
+ .abertura:has(.contexto details[open]) .contexto{grid-area:1/1/3/2}
+ .abertura:has(.contexto details[open]) .consulta{grid-area:1/2}
+ .abertura:has(.contexto details[open]) .preparar{grid-area:2/2}
+ .abertura .consulta .insp{gap:12px}
+ main[data-tela=inicio] .abertura .consulta .scene{width:175px;height:205px;--tam:145px;--z:72.5px}
+ .abertura .consulta .vias{display:grid;grid-template-columns:auto auto auto auto}
+}
+@media(max-width:699px){
+ .abertura .consulta .insp{flex-direction:column;gap:4px}
+ .abertura .consulta .scene{height:162px}
+ .abertura .consulta .insp .stack{display:grid;width:100%;grid-template-columns:1fr auto;gap:6px;align-items:center}
+ .abertura .consulta .stack .label{grid-area:1/1;order:0}
+ .abertura .consulta .stack .alt{grid-area:1/2;order:0}
+ .abertura .consulta .stack p,.abertura .consulta .stack .prim{grid-column:1/-1;order:0}
+}
+@media(min-width:700px) and (max-height:580px), (min-width:700px) and (max-width:899px), (max-width:699px) and (max-height:768px){
+ main[data-tela=inicio]{padding:6px 10px 8px;font-size:14px;line-height:1.26}
+ main[data-tela=inicio] .abertura{gap:6px 14px}
+ main[data-tela=inicio] .abertura .contexto h2{font-size:19px;margin:4px 0}
+ main[data-tela=inicio] .abertura .contexto>.paper{font-size:14px;padding:5px 8px}
+ .abertura .rotulo .label{font-size:11px;letter-spacing:.9px}
+ .abertura .saldo{padding:1px 7px}
+ .abertura :is(.contatos,.preparar) :is(details,button){padding-inline:6px;font-size:14px}
+ .abertura .consulta .insp{display:grid;grid-template-columns:116px minmax(0,1fr);gap:10px;align-items:center}
+ .abertura .consulta .vistas{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 6px}
+ main[data-tela=inicio] .abertura .consulta .scene{grid-area:1/1/2/3;width:116px;height:112px;--tam:100px;--z:50px}
+ main[data-tela=inicio] .abertura .consulta .lado{gap:0}
+ main[data-tela=inicio] .abertura .consulta .lado .arte{transform:scale(.82)}
+ .abertura .consulta .insp .stack{grid-template-columns:minmax(0,1fr);gap:4px}
+ .abertura .consulta .stack .label{grid-area:auto;display:block}
+ .abertura .consulta .stack .alt{grid-area:auto;order:3}
+ .abertura .consulta .stack p,.abertura .consulta .stack button{font-size:14px;line-height:1.24;padding:0}
+ .abertura .consulta .stack .prim{order:4}
+ .abertura .consulta .vias{gap:5px;margin-top:6px}
+}
+@media(min-width:700px) and (max-height:580px), (min-width:700px) and (max-width:899px){
+ .abertura .consulta .insp{grid-template-columns:212px minmax(0,1fr)}
+ .abertura .consulta .vistas{display:flex;gap:4px}
+ .abertura .consulta .vias{grid-template-columns:repeat(2,1fr)}
+}
+@media(min-width:790px) and (max-height:580px), (min-width:790px) and (max-width:899px){
+ .abertura .consulta .vias{grid-template-columns:auto auto auto auto}
+}
+.abertura .contatos .voz .nome-contato{margin-left:4px}
+main[data-tela=inicio] .abertura .consulta .flecha{min-width:44px;flex-shrink:0}
+@media(max-height:625px) and (max-width:560px){
+ main[data-tela=inicio] .abertura:not(:has(details[open])){grid-template-columns:1.1fr .89fr .93fr 1.14fr;gap:4px}
+ .abertura:not(:has(details[open])) :is(.contexto,.contatos,.preparar){display:contents}
+ .abertura:not(:has(details[open])) :is(.rotulo,h2,.contexto>.paper,.contexto>details,.consulta){grid-column:1/-1}
+ main[data-tela=inicio] .abertura:not(:has(details[open])) .contexto :is(h2,.paper){margin:0}
+ .abertura:not(:has(details[open])) .consulta{order:1}
+ .abertura:not(:has(details[open])) :is(.contatos,.preparar) :is(button,details){padding:0 2px;line-height:1.1}
+ .abertura:not(:has(details[open])) :is(.contatos,.preparar) summary{justify-content:center;text-align:center;gap:2px;line-height:1.1;flex-wrap:nowrap}
+ .abertura:not(:has(details[open])) :is(.contatos,.preparar) summary:before{width:8px}
+ .abertura:not(:has(details[open])) .contatos .papel:not([open]) .nome-papel{display:block;margin:0}
+ .abertura:not(:has(details[open])) .funcao{display:none}
+}
+@media(max-width:699px) and (max-height:880px) and (min-height:769px){
+ main[data-tela=inicio]{padding:10px 12px 12px}
+ .abertura{gap:9px}
+ .abertura .contexto h2{margin:5px 0 8px}
+ .abertura .contexto>.paper{padding:8px 11px}
+ .abertura .consulta .scene{height:156px}
+}
+@media(max-width:699px){
+ main[data-tela=inicio] .abertura .consulta .vias{display:flex;gap:5px}
+ main[data-tela=inicio] .abertura .consulta .vias button{flex:1 0 auto;padding-inline:4px}
+}
+@media(max-width:379px){
+ main[data-tela=inicio]{padding-inline:7px}
+ main[data-tela=inicio] .abertura .consulta .vias{gap:4px;margin-inline:-2px}
+ main[data-tela=inicio] .abertura .consulta .vias button{font-weight:500;padding-inline:2px;letter-spacing:-.2px}
+}
+`;
   w.MosaicoCaso=Object.freeze({iniciar,abrir,abrirBalanco,fecharPartida,resumo,fechar:sair});
 })(window);

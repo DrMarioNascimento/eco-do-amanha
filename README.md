@@ -4,6 +4,12 @@
 
 **Studio Dragon Games · Universo MOSAICO** — identidade criativa da família MOSAICO. **Criação e Desenvolvimento:** Prof. Mário César Nascimento, PhD e Osana Melo Nascimento.
 
+## Caderno de provas no celular · 17/12/2026
+
+A navegação fica no alto do Caderno. Na horizontal, a evidência e a decisão aparecem lado a lado. Na vertical, **Contexto e relato** reabre a situação inicial. Depois da segunda consulta, **Todas as pistas** reúne os registros na ordem em que foram encontrados.
+
+Em **Parecer**, é possível rever as pistas e manter a justificativa aberta enquanto se marcam as fontes. **Ainda há dúvidas** abre as opções de ressalva. Use **Pistas** para voltar à investigação antes de assinar. Depois da assinatura, **Fontes e percurso** mostra as origens, o caminho e os detalhes do parecer. **Minha investigação** abre a análise da partida. Ao repetir uma pergunta, toque em **Novo relato**, **Novo indício** ou **Novo pedido** para ouvir a outra perspectiva.
+
 ## Minha investigação · 17/12/2026
 
 **O Impostor.** No fim, abra **Minha investigação** na sua própria tela. Em **Partida**, reveja os acontecimentos na ordem do jogo. **Análise** relaciona escolhas e resultados. A aba **Caderno** aparece quando há pareceres assinados nesta partida. Selecione um parecer para rever a hipótese, as provas citadas, os desvios e a decisão. Esse balanço é pessoal, não classifica a personalidade e não altera o placar. O Histórico do Caderno também dá acesso à análise dos pareceres atuais.
