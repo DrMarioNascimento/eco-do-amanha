@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="../investigar.js?v=20261217-r6"></script>
+<script src="../investigar.js?v=20261217-r8"></script>
 <style>
 .acervo-eco{padding:12px;border-radius:14px;border:1px solid #427483;background:#071823;margin:8px 0 14px;color:#def5ff;font:15px/1.5 var(--sans);overflow-wrap:anywhere}
 .acervo-eco summary{cursor:pointer;min-height:44px;align-content:center;color:#91e6ea;font-weight:700}
@@ -1742,7 +1742,7 @@ function pintarSusp() {
     return '<div class="suspeito"><div class="l1"><span class="avatar" style="width:34px;height:34px;flex-basis:34px">' + SIL + '</span><b style="color:' + CORES[f] + '">···' + f + '</b>' + (rotulo[f] ? '<em>' + rotulo[f] + '?</em>' : '') + '<span class="nivel">' + niveis + '</span></div><textarea data-nota="' + f + '" placeholder="Por quê?">' + seguroEco(notas[f]) + '</textarea></div>';
   }).join('');
   document.querySelectorAll('[data-susp]').forEach(function (b) { b.onclick = function () { var f = b.dataset.susp, v = +b.dataset.v; suspeita[f] = suspeita[f] === v ? 0 : v; pintarSusp(); }; });
-  document.querySelectorAll('[data-nota]').forEach(function (t) { t.oninput = function () { notas[t.dataset.nota] = t.value; }; });
+  document.querySelectorAll('[data-nota]').forEach(function (t) { t.oninput = function () { notas[t.dataset.nota] = t.value; if(MP)salvar(); }; });
 }
 
 /* ── Ficha do personagem ── */
@@ -2688,7 +2688,7 @@ function apostaAtual() { return apostaModo === 'pers' ? { numero: null, personag
    imagem, escolha de outro aparelho ou pista futura entra na retomada. */
 var chaveEco = 'vci:retomada:2:' + JSON.stringify([SALA,PARTIDA,EU_PAPEL,HUMANOS,P.I]);
 var estadoEco = null, terminouEco = false, descarteEco = false;
-try {
+if(!GRUPO)try {
   estadoEco = JSON.parse(sessionStorage.getItem(chaveEco) || 'null');
   if (estadoEco) {
     estadoEco.marcas = marcasPublicas(estadoEco.marcas);
@@ -2699,8 +2699,7 @@ try {
 function salvar(x) {
   if (descarteEco || !capitulo || (GRUPO && !mpUid)) return;
   if (x && x.codigo) terminouEco = true;
-  try {
-    sessionStorage.setItem(chaveEco,JSON.stringify({
+  var registro={
       cap:capitulo, t:tRot, pos:iRot, resta:resta, feito:terminouEco, etapa:faseFinal,
       fechado:!!capituloFechado[capitulo], esperando:mpEsperando,
       respostas:respostas, apostas:apostas, argumentos:argumentos, estilo:ESTILO, anterior:FARO_ANT,
@@ -2711,8 +2710,9 @@ function salvar(x) {
       palpite:apostaAtual(), forma:P.formas[EU_PAPEL],
       inventario:INVENTARIO.map(function (x) {return {nome:x.nome,desc:x.desc};}),
       sala:MP ? mpUid : '', caderno:resumoCaderno
-    }));
-  } catch (_) {}
+  };
+  if(MP)retomadaOI?.gravar(registro);
+  else try{sessionStorage.setItem(chaveEco,JSON.stringify(registro))}catch(_){}
 }
 window.addEventListener('pagehide',function () { salvar(); });
 document.addEventListener('visibilitychange',function () { if (document.hidden) salvar(); });
@@ -2791,7 +2791,7 @@ function restaurarEco(n) {
       else abrirDebate(n,irParaPerguntas);
     }
   }
-  toast('Sessão retomada. Os registros recebidos estão em Nota.');
+  if(!MP)toast('Sessão retomada. Os registros recebidos estão em Nota.');
   return true;
 }
 
@@ -2986,6 +2986,77 @@ function cartaoFaro(R, codigo) {
   t('Código de faro', 90, H - 170, '600 28px sans-serif', '#9fc3c9'); t(codigo, 90, H - 110, '800 54px monospace', '#efc878');
   return cv.toDataURL('image/png');
 }
+/* Somente no placar pessoal, depois da revelação. O diálogo recebe um
+   resumo novo das escolhas locais, sem consultar o chat nem a lista da sala. */
+function balancoImpostor(R){
+  const eventos=[], certo=IMP;
+  let anterior=null, mudancas=0, primeiroAcerto=0, firmes=0, confirmadas=0;
+  for(let n=1;n<=7;n++){
+    const a=apostas[n], linhas=[], rs=(respostas[n]||[]).filter(Boolean);
+    const quem=a && a.confianca!=='naosei' ? (a.personagem) : null;
+    const nome=quem && (E[quem]&&nm(quem));
+    if(nome){
+      const mudou=anterior && anterior!==quem;
+      const acerto=quem===certo;
+      if(mudou)mudancas++;
+      if(acerto&&!primeiroAcerto)primeiroAcerto=n;
+      if(a.confianca==='certeza'){firmes++;if(acerto)confirmadas++}
+      const grau=a.confianca==='certeza'?'com certeza':a.confianca==='sem'?'com ressalva':'sem indicar o grau de certeza';
+      linhas.push((!anterior?'Primeira suspeita':mudou?'Você mudou de suspeita':'Você manteve a suspeita')+
+        ' · '+nome+', '+grau+'. '+(acerto?'A revelação confirmou esse nome.':'A revelação descartou esse nome.'));
+      anterior=quem;
+    }else if(a?.confianca==='naosei')linhas.push('Você deixou a autoria em aberto.');
+    if(rs.length){
+      const marcadas=rs.filter(r=>r.confianca==='certeza'||r.confianca==='sem');
+      const certas=marcadas.filter(r=>r.certa).length;
+      const erros=marcadas.filter(r=>!r.certa&&r.confianca==='certeza').length;
+      if(marcadas.length)linhas.push('Acertos nas respostas dadas · '+certas+' de '+marcadas.length+'.');
+      if(erros)linhas.push(erros===1?'Uma resposta dada com certeza estava errada.':erros+' respostas dadas com certeza estavam erradas.');
+      if(rs.length>marcadas.length)linhas.push('Em aberto · '+(rs.length-marcadas.length)+'.');
+    }
+    const argumento=R.args.find(x=>x.cap===n);
+    if(argumento)linhas.push(argumento.p>0?'Seu argumento excluiu uma possibilidade.':argumento.p<0?'Você tentou excluir quem cometeu o ato.':'O argumento não eliminou uma nova possibilidade.');
+    const recebidas=FONTES_ATA.filter(k=>fontesEco[k]?.cap===n);
+    if(recebidas.length)linhas.push('Registros recebidos · '+recebidas.map(k=>NOMES_ATA[k]).join(', ')+'.');
+    if(linhas.length)eventos.push({titulo:'Capítulo '+n,texto:linhas.join(' ')});
+  }
+  const autoria=respostas[8]?.[0], primeira=ataEco.anterior?.respostas?.[0];
+  if(primeira){
+    const trocou=primeira.opcao!==autoria?.opcao;
+    eventos.push({titulo:'Revisão da ata',texto:trocou?'Depois de conferir a ata, você mudou a resposta sobre a autoria.':'Você conferiu a ata e manteve a resposta sobre a autoria.'});
+  }
+  const citados=FONTES_ATA.filter(k=>fontesEco[k]&&ataEco.citadas?.[k]===true);
+  if(autoria||ataEco.firmada||citados.length){
+    const lista=citados.length?' Registros citados · '+citados.map(k=>NOMES_ATA[k]).join(', ')+'.':' Nenhum dos quatro registros foi citado.';
+    eventos.push({titulo:'Ata da torre',texto:R.parecer.texto+lista});
+  }
+  if(anterior){
+    const resumo=[];
+    if(primeiroAcerto)resumo.push('Você apontou o nome certo pela primeira vez no capítulo '+primeiroAcerto+'.');
+    else resumo.push('Nenhuma das suspeitas registradas antes da acusação coincidiu com a revelação.');
+    if(autoria&&autoria.confianca!=='naosei'){
+      if(autoria.certa&&anterior!==certo)resumo.push('Você reviu a última suspeita e acertou o nome na acusação.');
+      if(!autoria.certa&&anterior===certo)resumo.push('Na acusação, você trocou o nome correto por outro.');
+      if(autoria.certa&&citados.length<4)resumo.push('O nome certo ainda precisava dos quatro registros na ata.');
+    }
+    if(mudancas)resumo.push(mudancas===1?'Você mudou de suspeita uma vez antes da acusação.':'Você mudou de suspeita '+mudancas+' vezes antes da acusação.');
+    if(firmes)resumo.push('Acertos nas apostas feitas com certeza · '+confirmadas+' de '+firmes+'.');
+    resumo.push(firmes>confirmadas?'Que indício teria colocado sua certeza à prova?':mudancas?'Qual pista fez você mudar de ideia?':'Que outra explicação você poderia testar?');
+    eventos.push({titulo:'Como você avaliou suas suspeitas',texto:resumo.join(' '),reflexao:true});
+  }else if(R.certezas){
+    const pergunta=R.certezasCertas<R.certezas?'Qual dessas respostas merecia uma segunda verificação?':'O que justificou sua confiança nessas respostas?';
+    eventos.push({titulo:'Confiança nas respostas',texto:'Acertos nas respostas dadas com certeza · '+R.certezasCertas+' de '+R.certezas+'. '+pergunta,reflexao:true});
+  }
+  return eventos;
+}
+function oferecerBalancoImpostor(R){
+  if(!window.MosaicoCaso?.abrirBalanco||$('#balancoImpostor'))return;
+  const bloco=document.createElement('div');
+  bloco.className='acoes';
+  bloco.innerHTML='<button type="button" id="balancoImpostor" aria-haspopup="dialog">Minha investigação</button>';
+  bloco.querySelector('button').onclick=()=>window.MosaicoCaso.abrirBalanco(balancoImpostor(R));
+  $('#fechoTitulo').after(bloco);
+}
 function mostrarPlacar() {
   var R = resumoPartida(), codigo = escreverCodigoFaro(R), evo = frasesEvolucao(R), linhas = '';
   for (var n = 1; n <= 8; n++) {
@@ -3032,6 +3103,7 @@ function mostrarPlacar() {
   abrirFecho(); $('#fecho').classList.add('fim'); $('#fecho').scrollTop = 0;
   if (MP) { mpFimDaPartida(R); mpPintarPlacar(); }
   try { var url = cartaoFaro(R, codigo); $('#cartaoImg').src = url; $('#baixarCartao').onclick = function () { var a = document.createElement('a'); a.href = url; a.download = 'cartao-de-faro-' + PARTIDA + '.png'; document.body.appendChild(a); a.click(); a.remove(); }; } catch (e) { $('#cartaoImg').remove(); $('#baixarCartao').remove(); }
+  oferecerBalancoImpostor(R);
   salvar({ final: R.final, codigo: codigo });
   $('#placarFicar').onclick = function () { fecharFecho(); };
   $('#irEpilogo').onclick = pintarEpilogo;
@@ -3100,6 +3172,150 @@ $('#abPular').onclick = function () { comForma(function () { if (fimAb) fimAb();
    Pela rede passam só: o sorteio, o início de cada capítulo, as mensagens dos
    humanos (frases prontas, falas do próprio personagem e anexos) e o placar. */
 var mpCapAplicado = 0, mpEsperando = null, mpAvancando = {}, mpInicio = Date.now(), mpUid = '', mpLigado = false, mpFinalizado = false, mpMeuResumo = null, mpNomes = {}, mpPassouPrologo = false;
+/* Retomada do Impostor. Só a identidade confirmada pela sala escolhe a cópia.
+   Marcas públicas continuam na aba. A cópia entre abas não inclui conversas. */
+var retomadaOI;
+function fimRetomadaOI(){if(retomadaOI)retomadaOI.fim()}
+function prepararRetomadaOI(aba,salvar,validar) {
+  var raiz='oi:retomar:1:eco:', preferencia=raiz+'soAba', prazo=2*60*60*1000;
+  var ativa=true, restrita=false, falhou='', aviso='', ultimo=0;
+  function chaveAtual(){
+    var r=mpSala()?.sala;
+    if(!MP || !ativa || mpFinalizado || !mesmaMesa(r) || r.ativa===false ||
+      r.oi.partida!==PARTIDA || r.oi.papeis[mpUid]!==EU_PAPEL)return '';
+    return raiz+JSON.stringify([SALA,PARTIDA,r.criadaEmMs,r.iniciadaEmMs,mpUid,EU_PAPEL]);
+  }
+  var chave=chaveAtual(), emCurso=!!mpSala().sala?.cap?.n;
+  var painel=document.createElement('section');
+  painel.className='how-box';
+  painel.innerHTML='<h2>Voltar à partida</h2><p>Use o QR no mesmo navegador e aparelho. A cópia local inclui notas e respostas, sem mensagens nem imagens. Vale até o fim da partida ou por duas horas após o último salvamento.</p>'+
+    '<label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer"><input id="soAbaOI" type="checkbox" style="width:22px;height:22px;flex:none">Salvar a partida só nesta aba (aparelho compartilhado)</label><small>Esta opção vale para a retomada. O histórico do Caderno continua salvo neste navegador. Se dividir o aparelho, use um perfil separado.</small>'+
+    '<p id="estadoCopiaOI" role="status"></p>';
+  document.querySelector('#comoJogar .how-steps')?.before(painel);
+  var escolha=painel.querySelector('input'), estado=painel.querySelector('[role=status]');
+  function alertar(texto){
+    estado.textContent=texto;
+    if(falhou!==texto){falhou=texto;toast(texto)}
+  }
+  function valido(d){
+    return d && d.escopoOI===chave && Number.isSafeInteger(d.salvoOI) &&
+      d.salvoOI<=Date.now() && Date.now()-d.salvoOI<prazo;
+  }
+  function limpar(){
+    var agora=Date.now();
+    Object.keys(localStorage).forEach(function(k){
+      if(!k.startsWith(raiz)||k===preferencia)return;
+      var d;
+      try{d=JSON.parse(localStorage.getItem(k))}catch(_){}
+      if(!d||d.escopoOI!==k||!Number.isSafeInteger(d.salvoOI)||agora-d.salvoOI>=prazo||agora<d.salvoOI)localStorage.removeItem(k);
+    });
+  }
+  function soAba(){
+    try{return restrita||localStorage.getItem(preferencia)==='1'}catch(_){return restrita}
+  }
+  function ler(n){
+    if(!chave||chaveAtual()!==chave)return null;
+    var escolhido=null, daAba=false;
+    function considerar(sessao){
+      try{
+        var banco=sessao?sessionStorage:localStorage, k=sessao?aba:chave;
+        var bruto=banco.getItem(k);
+        if(!bruto)return;
+        var d=JSON.parse(bruto);
+        // Uma aba anterior à atualização já era identificada pelo UID (na chave ou nos dados).
+        var legado=sessao&&d&&!('escopoOI' in d)&&!('salvoOI' in d);
+        if(!legado&&!valido(d)){
+          if(d?.escopoOI===chave)banco.removeItem(k);
+          return;
+        }
+        if(!Number.isInteger(d.cap)||d.cap<1||d.cap>n||!validar(d)||
+          ![d.notas,d.respostas,d.apostas].every(function(x){return x&&typeof x==='object'}))return;
+        if(!escolhido||(d.salvoOI||0)>(escolhido.salvoOI||0)){
+          escolhido=d; daAba=sessao;
+        }
+      }catch(_){aviso='Não foi possível ler a cópia neste navegador.'}
+    }
+    considerar(true);
+    if(!soAba())considerar(false);
+    if(escolhido){
+      ultimo=escolhido.salvoOI||0;
+      if(!daAba){delete escolhido.marcas;delete escolhido.anotacoes}
+      aviso='Retomamos seus registros do capítulo '+escolhido.cap+(daAba?' nesta aba.':' neste aparelho. A cópia não inclui conversas nem imagens.');
+    }
+    return escolhido;
+  }
+  function gravar(d){
+    if(!chave||chaveAtual()!==chave)return;
+    var agora=Date.now(), gravouAba=false, gravouLocal=false;
+    d.escopoOI=chave; d.salvoOI=agora;
+    var privada=soAba();
+    if(!privada)try{
+      var anterior=localStorage.getItem(chave);
+      if(anterior){
+        var outra;
+        try{outra=JSON.parse(anterior)}catch(_){}
+        if(valido(outra)&&outra.salvoOI>ultimo){
+          alertar('Há progresso mais recente em outra aba. Continue nela.');
+          return;
+        }
+      }
+      var copia=Object.assign({},d);
+      delete copia.marcas; delete copia.anotacoes;
+      localStorage.setItem(chave,JSON.stringify(copia));
+      gravouLocal=true; ultimo=agora;
+    }catch(_){
+      // Não entregar progresso antigo no lugar de uma gravação que falhou.
+      try{localStorage.removeItem(chave)}catch(_){}
+    }
+    try{sessionStorage.setItem(aba,JSON.stringify(d));gravouAba=true}catch(_){}
+    if(!gravouAba&&!gravouLocal)alertar('Não conseguimos salvar seu progresso. Mantenha esta aba aberta.');
+    else if(!privada&&!gravouLocal)alertar('Progresso salvo só nesta aba. Não a feche.');
+    else{
+      falhou='';
+      estado.textContent=privada?'Progresso salvo só nesta aba. Feche-a ao terminar.':'Progresso salvo neste navegador.';
+    }
+  }
+  function fim(){
+    if(!ativa||!chave)return;
+    ativa=false;
+    clearInterval(automatico);
+    escolha.disabled=true;
+    try{sessionStorage.removeItem(aba)}catch(_){}
+    try{localStorage.removeItem(chave)}catch(_){}
+  }
+  escolha.onchange=function(){
+    restrita=escolha.checked;
+    try{
+      if(restrita){
+        localStorage.setItem(preferencia,'1');
+        localStorage.removeItem(chave);
+      }else localStorage.removeItem(preferencia);
+    }catch(_){
+      try{localStorage.removeItem(chave)}catch(_){}
+      alertar('Não foi possível confirmar a preferência neste navegador.');
+      return;
+    }
+    estado.textContent=restrita?'Cópia local desativada. Feche esta aba ao terminar.':'Cópia local ativada para este navegador.';
+    salvar();
+  };
+  try{limpar();escolha.checked=soAba()}catch(_){aviso='Não foi possível acessar o armazenamento local.'}
+  window.addEventListener('storage',function(e){
+    if(e.key===preferencia){restrita=e.newValue==='1';escolha.checked=restrita}
+    if(e.key===chave&&e.newValue===null&&!soAba())fim();
+  });
+  // Alguns celulares suspendem a aba sem avisar. Salve também durante o capítulo.
+  var automatico=window.setInterval(function(){
+    if(!document.hidden&&capitulo&&mpEsperando===null&&!capituloFechado[capitulo]&&chave&&chaveAtual()===chave)salvar();
+  },15000);
+  return {ler:ler,gravar:gravar,fim:fim,
+    aviso:function(){
+      if(aviso)return aviso;
+      if(!emCurso)return soAba()?'Mantenha esta aba aberta para conservar suas anotações.':'Se precisar voltar, use o QR neste navegador.';
+      return 'Não encontramos progresso salvo para esta partida neste navegador.';
+    }};
+
+}
+
 function mpSala() { return window.DragonSala || null; }
 function uidDaMesa() {
   var sala=mpSala();
@@ -3214,7 +3430,7 @@ function mpFaixa(txt) {
 }
 function mpPronto(n) { mpEsperando = n; salvar(); if (n === 0) mpPassouPrologo = true; irPara('grupo'); mpSala().atualizarEu({ etapa: n }); mpChecar(mpSala().sala, mpSala().jogadores); }
 function mpChecar(room, players) {
-  if (!MP || !room || !room.oi) return; if (room.ativa === false) { mpFaixa('O Mestre encerrou a sala.'); return; }
+  if (!MP || !room || !room.oi) return; if (room.ativa === false) {fimRetomadaOI(); mpFaixa('O Mestre encerrou a sala.'); return; }
   var n = room.cap ? room.cap.n : 0; if (n > mpCapAplicado) mpAplicarCap(room.cap);
   var hum = mpHumanos(room, players), total = Object.keys(room.oi.papeis).length, prontos = hum.filter(function (p) { return typeof p.etapa === 'number' && p.etapa >= n; }).length;
   hum.forEach(function (p) { mpNomes[p.id] = p.nome; });
@@ -3236,11 +3452,11 @@ function mpRetomar(n) {
   var ab = $('#abertura'); if (ab) ab.remove(); $('#janela').hidden = true; fecharFecho();
   ['grupo', 'privadas', 'suspeitos', 'ra'].forEach(function (a) { document.querySelector('[data-aba="' + a + '"]').classList.remove('muda'); });
   prologo.planta = prologo.ondeEstou = prologo.papeis = prologo.grupo = true; mpPassouPrologo = true; estiloVisto = true;
-  if (estadoEco && restaurarEco(n)) return;
+  if (estadoEco && restaurarEco(n)) {toast(retomadaOI.aviso());return;}
   irPara('grupo'); comecarCapitulo(n);
-  janela('A MESA SEGUIU', n === 1 && mpCapAplicado === 1 ? 'O Mestre abriu o Capítulo 1. O prólogo fica para outra vez; a planta continua na aba RA.' : 'Você voltou à mesa no meio da partida. O jogo retoma no ' + (n === 8 ? 'capítulo final' : 'Capítulo ' + n) + '.');
+  janela('A MESA SEGUIU','Capítulo '+n+'. '+retomadaOI.aviso()+' A planta continua na aba RA.');
 }
-function mpFimDaPartida(R) { if (mpFinalizado) return; mpFinalizado = true; mpMeuResumo = { papel: EU_PAPEL, final: R.final, primeiro: R.primeiro, argVal: R.argVal, ac4: R.ac4, coracao: R.coracao, sob: R.sob }; mpSala().atualizarEu({ resumo: mpMeuResumo, etapa: 8 }); mpPintarPlacar(); }
+function mpFimDaPartida(R) { if (mpFinalizado) return; mpFinalizado = true;fimRetomadaOI(); mpMeuResumo = { papel: EU_PAPEL, final: R.final, primeiro: R.primeiro, argVal: R.argVal, ac4: R.ac4, coracao: R.coracao, sob: R.sob }; mpSala().atualizarEu({ resumo: mpMeuResumo, etapa: 8 }); mpPintarPlacar(); }
 function dadosPodio() { var S = mpSala(), room = S.sala, hum = mpHumanos(room, S.jogadores); var feitos = hum.filter(function (p) { return p.resumo && p.id !== mpUid; }).map(function (p) { return { id: p.id, nome: p.nome || 'Jogador', r: p.resumo }; }); if (mpMeuResumo) feitos.push({ id: mpUid, nome: mpNomes[mpUid] || 'Você', r: mpMeuResumo }); var total = room && room.oi ? Object.keys(room.oi.papeis).length : feitos.length; return { feitos: feitos, falta: total - feitos.length }; }
 function nomeP(x) { return '<b>' + String(x.nome).replace(/[<>&]/g, '') + '</b>' + (x.id === mpUid ? ' (você)' : ''); }
 function mpPintarPlacar() {
@@ -3278,11 +3494,16 @@ function mpPintarPodio() {
 function mpIniciar(d) {
   mpUid=uidDaMesa(); mpLigado=true;
   distribuicao=Object.assign({},d.room.oi.papeis);
+  retomadaOI=prepararRetomadaOI(chaveEco,salvar,function(d){
+    return d.sala===mpUid&&d.pecas&&d.palpite&&Array.isArray(d.inventario);
+  });
+  estadoEco=retomadaOI.ler(d.room.cap?.n||8);
   abrirCadernoEco();
   mpSala().protegerMensagens?.(Object.assign({},HUM_SLOT,{[EU]:EU_PAPEL}),[],toast);
   mpSala().ouvirColecao('mensagens', mpRecebeMsgs);
   mpSala().aoMudar(function(room,players){
     if(!mesmaMesa(room)){
+      fimRetomadaOI();
       mpLigado=false;
       $('#voltarPriv').click(); fecharFolha();
       mpFaixa('A distribuição dos papéis mudou. Recarregue a página antes de enviar mensagens.');
@@ -3314,7 +3535,7 @@ if (GRUPO && !MP) window.DragonSalaAntesDeIniciar = function (ctx) {
 function vciCarregarSala() {
   if (vciCarregarSala.feito) return; vciCarregarSala.feito = true;
   var q = document.createElement('script'); q.src = 'lib/qr.js'; document.head.appendChild(q);
-  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261217-r7');
+  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261217-r8');
   var d = { project: 'vestchip', root: 'mosaico', case: 'vestchip-impostor', title: 'O Eco do Amanhã · O Impostor', papelCamada: 'nao', retomar: 'sim' };
   Object.keys(d).forEach(function (k) { m.dataset[k] = d[k]; }); document.body.appendChild(m);
 }
@@ -3332,7 +3553,7 @@ window.addEventListener('mosaico-room-ready', function (e) {
     if(!distribuicao)mpIniciar(d);
     return;
   }
-  if (!papel) { janela('A MESA JÁ COMEÇOU', 'Esta partida começou sem o seu lugar. Peça ao Mestre para abrir uma mesa nova.'); return; }
+  if(!papel){janela('A MESA JÁ COMEÇOU','Se já tinha lugar, volte pelo QR no mesmo navegador e aparelho. Caso contrário, entre na próxima partida.');return}
   var hum = Object.keys(oi.papeis).map(function (k) { return oi.papeis[k]; });
   try { sessionStorage.setItem('vci:mp:' + d.code, JSON.stringify({ partida: oi.partida, humanos: oi.humanos, papel: papel, hum: hum, formas: oi.formas || {}, mestre: d.role === 'master' })); }
   catch (er) { janela('NAVEGADOR', 'Este navegador não deixa o jogo guardar a partida (modo privado?). Abra em uma aba comum.'); return; }

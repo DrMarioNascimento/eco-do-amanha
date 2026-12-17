@@ -3,7 +3,7 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.17
    SUBSTITUIDO 03/10: import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp } from '…/firebase-firestore.js';
    (entraram onAuthStateChanged e addDoc, para a volta sem formulário e os ganchos do jogo) */
 import { getAuth, GoogleAuthProvider, signInWithPopup, getRedirectResult, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, writeBatch, query, where, or, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, runTransaction, writeBatch, query, where, or, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
 /* Esta folha é carregada com type="module", e em módulo document.currentScript
    é null: a configuração da página — projeto Firebase, coleção, nome do evento
@@ -92,6 +92,41 @@ function css(){const st=document.createElement('style');st.textContent=`
 .dr-telao-status{margin-top:12px;padding:12px;border-left:3px solid #4d6774;background:#0a1318;border-radius:8px;color:#bdeeff;font-weight:700}
 .dr-telao-status.on{border-left-color:#70d6a0;color:#8ce4b0}
 #dragonSalaBtn{position:fixed;z-index:100002;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));min-width:140px;height:48px;border:1px solid #4d6774;border-radius:10px;background:#071014;color:#bdeeff;font:800 13px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:none;box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:pointer}#dragonSalaPanel{position:fixed;z-index:100003;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px}#dragonSalaPanel .dr-sala-card{width:min(620px,100%);margin:auto;background:linear-gradient(165deg,#1a3348,#153044 60%,#102838);border:1px solid rgba(159,228,255,.52);border-radius:14px;padding:18px;color:#e6edf2;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 50px rgba(0,0,0,.55),0 0 40px rgba(127,212,255,.10);font-family:Inter,system-ui,sans-serif}.dr-sala-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.dr-sala-head h2{font:600 34px Georgia,serif;margin:0;color:#f4f9fd}.dr-close{border:1px solid #46667a;background:linear-gradient(180deg,#162a38,#0c1b26);color:#e6edf2;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 #020609}.dr-sala-section{margin-top:14px;padding-top:14px;border-top:1px solid #26343c}.dr-sala-section summary{cursor:pointer;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#afc8d5}.dr-sala-code{font:800 38px monospace;letter-spacing:.15em;text-align:center;color:#ffc46b;margin:12px 0}.dr-sala-qr{width:min(250px,75vw);margin:auto;background:#fff;padding:10px;border-radius:10px}.dr-sala-qr svg{display:block;width:100%;height:auto}.dr-sala-actions{display:grid;gap:8px;margin-top:12px}
+#drPreparo{margin:12px 0 0;background:#081a26;border:1px solid #456478;border-radius:12px;padding:0 12px 0;overflow-wrap:anywhere;color:#e0edf5;font:14px/1.4 system-ui;text-align:left;box-shadow:inset 0 2px 7px #0005}
+#drPreparo summary::-webkit-details-marker{display:none}
+#drPreparo summary:before{content:'';display:inline-block;width:7px;height:7px;margin:0 10px 2px 2px;transform:rotate(-45deg);border:solid #ffce75;border-width:0 2px 2px 0}
+#drPreparo[open] summary:before{transform:rotate(45deg)}
+#drPreparo summary{list-style:none;cursor:pointer;padding:12px 0;min-height:20px;font-weight:750;color:#fff}
+#drPreparo summary span{display:inline-block;color:#aadcf5;font-size:13px;margin-left:6px}
+#drPreparo small{display:block;color:#bbcedb;font-size:13px;margin:6px 0 10px}
+#drPreparo button{min-height:44px;margin-bottom:12px;color:#cbefff;letter-spacing:normal;text-transform:none;width:100%;font-size:14px}
+#drPreparo button:disabled{opacity:.65;cursor:wait}
+#drPreparo :focus-visible{outline:3px solid #ffce75;outline-offset:1px}
+#drDiagnostico>div{display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 0;border-top:1px solid #254459}
+#drDiagnostico span{color:#93e7bc;min-width:0;margin-left:auto;text-align:right}
+#drDiagnostico .dr-pendente span{color:#ffd184}
+#dragonRoomGate .dr-qr{width:min(240px,calc(100% - 20px))}
+#dragonRoomGate .dr-player span{min-width:0;overflow-wrap:anywhere}
+#drPreparo summary span.dr-revisar{color:#ffce75}
+#dragonRoomGate .dr-previa .dr-list{max-height:clamp(100px,20vh,260px);overflow-y:auto}
+#dragonRoomGate .dr-previa .dr-note{margin:5px 0;text-align:center}
+@media(min-width:850px){
+  #dragonRoomGate .dr-previa{width:min(860px,calc(100% - 44px))}
+  .dr-previa .dr-card{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);align-items:center;column-gap:20px}
+  .dr-previa .dr-convite{text-align:center}
+  .dr-previa #drPreparo{margin:0}
+}
+@media(max-height:740px){
+  #dragonRoomGate .dr-previa{padding:10px 0}
+  .dr-previa .dr-card{margin-top:8px;padding:12px}
+  .dr-previa .dr-code{margin:6px 0;font-size:36px}
+  .dr-previa .dr-qr{margin:7px auto}
+  #dragonRoomGate .dr-qr{width:min(184px,calc(100% - 20px))}
+  .dr-previa .dr-card h2{display:none}
+  .dr-previa .dr-list{margin-top:7px;padding:2px}
+  .dr-previa .dr-player{padding:7px}
+  .dr-previa #drPreparo{margin-top:7px}
+}
 `;document.head.appendChild(st)}
 function gate(){let el=document.getElementById('dragonRoomGate');if(!el){el=document.createElement('div');el.id='dragonRoomGate';document.body.appendChild(el)}return el}
 function formas(selected='m'){return `<div class="dr-formas">${Object.entries(FORMAS).map(([id,f])=>`<label class="dr-forma"><input type="radio" name="drForma" value="${id}" ${id===selected?'checked':''}><span class="em">${f.emoji}</span><span class="lb">${f.label}</span></label>`).join('')}</div>`}
@@ -263,13 +298,14 @@ async function criarSalaBase(){
    anônimo escrever. O Mestre não confirma nada no lugar dele: quem diz que a
    tela chegou é a tela. */
 const TELAO_VIVO_MS=15000;
-function telaoPronto(){return telas.some(t=>t.status==='ready'&&Date.now()-Number(t.vistoEmMs||0)<TELAO_VIVO_MS)}
-function telaoPresente(){return telas.some(t=>Date.now()-Number(t.vistoEmMs||0)<TELAO_VIVO_MS)}
+function telaRecente(t){return Math.abs(Date.now()-Number(t.vistoEmMs||0))<TELAO_VIVO_MS}
+function telaoPronto(){return telas.some(t=>t.status==='ready'&&telaRecente(t))}
+function telaoPresente(){return telas.some(telaRecente)}
 function ouvirTelas(){
   unsubTelas?.();
   unsubTelas=onSnapshot(collection(db,ROOT,code,'telao'),s=>{
-    telas=s.docs.map(d=>d.data()||{});pintarTelao();
-  },e=>console.error('MOSAICO: perdi o telão de vista.',e));
+    telas=s.docs.map(d=>d.data()||{});pintarTelao();pintarPreparo();
+  },e=>{telas=[];if(preparo){preparo.erroTela=true;pintarPreparo()}console.warn('MOSAICO: perdi o telão de vista.',e)});
   /* A presença expira pelo relógio, não por evento: sem esta batida, um telão
      que fechou a aba continuaria "identificado" na tela do Mestre para sempre. */
   clearInterval(pintarTelao.relogio);
@@ -294,7 +330,7 @@ async function formEntrar(err='',asMaster=false){
   MPC?.injetarCss?.();
   const escolha=MPC?MPC.carregar(casoPapel()):{papel:'investigador',camada:'livre'};
   const blocoPapel=MPC?MPC.htmlSeletor(casoPapel(),escolha):'';
-  gate().innerHTML=`<div class="dr-shell"><div class="dr-brand">${esc(TITLE)}${asMaster?' · ÁREA DO MESTRE':''}</div><div class="dr-card pf-card"><h2>${asMaster?'Sua mesa está aberta':'Quem chega agora?'}</h2><p>Escolha o nome que a mesa vai ver nesta partida. Não precisa ser o seu.</p>${aviso}<input class="dr-input" id="drCode" maxlength="6" placeholder="CÓDIGO" value="${esc(code||q||'')}" ${asMaster?'readonly':''}><div class="dr-ident">Nome nesta partida</div><input class="dr-input" id="drName" maxlength="24" placeholder="Como quer ser chamado" autocomplete="off">${formas('m')}${blocoPapel}${err?`<div class="dr-error">${esc(err)}</div>`:''}<button class="dr-btn" id="drEnter">Entrar</button>${asMaster?'':'<button class="dr-btn secondary" id="drBack">Voltar</button>'}</div></div>`;
+  gate().innerHTML=`<div class="dr-shell"><div class="dr-brand">${esc(TITLE)}${asMaster?' · ÁREA DO MESTRE':''}</div><div class="dr-card pf-card"><h2>${asMaster?'Sua mesa está aberta':'Quem chega agora?'}</h2><p>Escolha o nome que a mesa vai ver nesta partida. Não precisa ser o seu.</p>${salaImpostor?'<p class="dr-note">Retome pelo QR no mesmo aparelho e navegador por até 2 h após salvar, com a sala aberta. Em aparelho compartilhado, escolha “Salvar só nesta aba” em Como jogar.</p>':''}${aviso}<input class="dr-input" id="drCode" maxlength="6" placeholder="CÓDIGO" value="${esc(code||q||'')}" ${asMaster?'readonly':''}><div class="dr-ident">Nome nesta partida</div><input class="dr-input" id="drName" maxlength="24" placeholder="Como quer ser chamado" autocomplete="off">${formas('m')}${blocoPapel}${err?`<div class="dr-error">${esc(err)}</div>`:''}<button class="dr-btn" id="drEnter">Entrar</button>${asMaster?'':'<button class="dr-btn secondary" id="drBack">Voltar</button>'}</div></div>`;
   if(MPC)MPC.ligarSeletor(gate().querySelector('.mpc-bloco'),escolha);
   document.getElementById('drBack')?.addEventListener('click',()=>menu());
   document.getElementById('drEnter').onclick=()=>entrar(asMaster);
@@ -331,6 +367,9 @@ async function entrar(asMaster=false){
     }
     const snap=await getDoc(roomRef(code));if(!snap.exists()||snap.data().ativa!==true)return formEntrar('Sala não encontrada ou encerrada.',asMaster);
     if(snap.data().caseId&&snap.data().caseId!==CASE_ID)return formEntrar('Esse código pertence a outro caso do MOSAICO.',asMaster);
+    if(salaImpostor&&snap.data().fase!=='sala'&&!Object.hasOwn(snap.data().oi?.papeis||{},u.uid)){
+      return formEntrar('Esta partida já começou. Para voltar, use o mesmo aparelho e o mesmo navegador com que entrou.',false);
+    }
     if(!asMaster&&u&&!u.isAnonymous&&snap.data().mestreUid!==u.uid){
       await signOut(auth);
       u=(await signInAnonymously(auth)).user;
@@ -362,12 +401,183 @@ async function entrar(asMaster=false){
    os ouvintes do jogo (DragonSala.aoMudar). */
 function ouvir(){
   unsubRoom?.();unsubPlayers?.();
-  unsubRoom=onSnapshot(roomRef(code),s=>{room=s.exists()?s.data():null;if(!room){if(!gameReleased)menu();return;}if(room.fase&&room.fase!=='sala'&&!gameReleased)liberar({code,role,room,players});else if(!gameReleased)renderLobby();else{atualizarSalaPersistente();avisarOuvintes()}});
+  unsubRoom=onSnapshot(roomRef(code),s=>{room=s.exists()?s.data():null;if(!room){encerrarPreparo();if(!gameReleased)menu();return;}if(room.fase&&room.fase!=='sala'&&!gameReleased)liberar({code,role,room,players});else if(!gameReleased)renderLobby();else{atualizarSalaPersistente();avisarOuvintes()}});
   unsubPlayers=onSnapshot(collection(db,ROOT,code,'jogadores'),s=>{players=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.entrouMs||0)-(b.entrouMs||0));if(!gameReleased)renderLobby();else{atualizarSalaPersistente();avisarOuvintes()}});
+}
+// Verificação opcional na sala. Só o Mestre inicia uma rodada de teste.
+// O placar, as mensagens e as escolhas dos participantes ficam intocados.
+// Na Mesa e Noite do Carro, os pedidos da partida exigem pedidoEmMs.
+// Este sinal técnico não inclui esse campo e não entra na fila de jogadas.
+const colecaoTeste=PROJECT==='noite'?'acoes':'eventos';
+let preparo=null;
+function salaEmEspera(p){
+  return p===preparo && !gameReleased && code===p.codigo && auth.currentUser?.uid===p.uid &&
+    room?.ativa===true && room.fase==='sala';
+}
+function encerrarPreparo(){
+  if(!preparo)return;
+  preparo.parar?.();
+  clearInterval(preparo.relogio);
+  window.removeEventListener('offline',pintarPreparo);
+  window.removeEventListener('online',pintarPreparo);
+  preparo=null;
+}
+function painelPreparo(master){
+  return `<details id="drPreparo" class="dr-preparo"${master&&(window.innerWidth>=850||window.innerHeight>=1024)?' open':''}>
+    <summary>${master?'Antes de começar':'Meu aparelho'} <span id="drContagem"></span></summary>
+    <div aria-live="polite" aria-atomic="true" id="drDiagnostico"></div>
+    <small>${master?'O teste vale por um minuto. A entrada na sala marca o jogador como pronto.':'A sala recebe apenas o resultado dos testes, sem arquivos ou chaves.'} A câmera fica desligada.${salaImpostor?' O teste dos privados usa chaves descartáveis.':''}</small>
+    ${master?'<button type="button" class="dr-close" id="drVerificar">Verificar de novo</button>':''}
+  </details>`;
+}
+function pintarPreparo(){
+  const p=preparo, alvo=document.getElementById('drDiagnostico');
+  if(!p||!alvo||!salaEmEspera(p))return;
+  const master=role==='master', offline=navigator.onLine===false;
+  const expirou=p.quando&&Math.abs(Date.now()-p.quando)>=60000;
+  const total=players.length, prontos=players.filter(j=>j.pronto===true).length;
+  const linha=(nome,txt,ok)=>'<div'+(ok?'':' class="dr-pendente"')+'><b>'+nome+'</b><span>'+esc(txt)+'</span></div>';
+  if(offline&&p.rede==='ok')p.rede='erro';
+  const confirmado=!offline&&!expirou&&p.rede==='ok';
+  const rede=offline?'Sem rede':expirou?'Teste vencido':p.rede==='ok'?'Servidor confirmado':p.rede==='erro'?'Sem confirmação':p.rede==='teste'?'Verificando…':'Aguardando o Mestre';
+  let html=linha('Conexão',rede,confirmado);
+  let atencao=!confirmado;
+  if(master){
+    const btn=document.getElementById('drVerificar');
+    btn.disabled=p.rede==='teste'||offline;
+    if(TELAO){
+      const pronto=telaoPronto(),presente=telaoPresente();
+      html+=linha('Telão',pronto?'Som pronto':presente?'Ative o som na tela grande':p.erroTela?'Sem confirmação':'Opcional · sem sinal',pronto||(!presente&&!p.erroTela));
+    }
+    if(confirmado){
+      const pendentes=players.filter(j=>!p.respostas.has(j.id));
+      const listar=lista=>lista.map(j=>String(j.nome||'Jogador').slice(0,24)).join(', ');
+      const recebidos=total-pendentes.length;
+      html+=linha('Respostas',p.erroEscuta?'Não foi possível consultar':recebidos+' de '+total,!!total&&!pendentes.length&&!p.erroEscuta);
+      if(pendentes.length&&!p.erroEscuta)html+=linha('Aguardando',listar(pendentes),false);
+      atencao=!total||prontos!==total||!!pendentes.length||!!p.erroEscuta||!!(TELAO&&(p.erroTela||telaoPresente()&&!telaoPronto()));
+      if(recebidos){
+        for(const [bit,nome] of [[1,'Armazenamento'],[2,'Privados']]){
+          if(bit===2&&!salaImpostor)continue;
+          const falhas=players.filter(j=>p.respostas.has(j.id)&&!(p.respostas.get(j.id)&bit));
+          html+=linha(nome,falhas.length?'Rever em '+listar(falhas):(recebidos+(recebidos===1?' compatível':' compatíveis')),!falhas.length);
+          if(falhas.length)atencao=true;
+        }
+      }
+    }
+    if(!offline&&(p.rede==='erro'||expirou||p.erroEscuta||atencao&&p.quando&&Date.now()-p.quando>=8000))html+='<small>Confira a rede, use uma aba comum e repita o teste. Se necessário, reabra o convite no mesmo navegador.</small>';
+  }else if(p.bits!=null){
+    html+=linha('Armazenamento',p.bits&1?'Disponível':'Use uma aba comum',p.bits&1);
+    if(salaImpostor)html+=linha('Privados',p.bits&2?'Compatível':'Use o canal geral',p.bits&2);
+  }
+  const contagem=document.getElementById('drContagem');
+  const texto=master?prontos+' de '+total+' prontos · '+(atencao?(confirmado?'revisar':rede):'teste em dia'):rede;
+  contagem.classList.toggle('dr-revisar',!!atencao);
+  if(contagem.textContent!==texto)contagem.textContent=texto;
+  if(p.html!==html||!alvo.hasChildNodes()){alvo.innerHTML=html;p.html=html}
+}
+function testaArmazenamento(){
+  try{
+    const k='mosaico:teste:'+gerar();
+    return [sessionStorage,localStorage].every(b=>{
+      if(b.getItem(k)!==null)return false;
+      b.setItem(k,'1');
+      try{return b.getItem(k)==='1'}finally{b.removeItem(k)}
+    });
+  }catch{return false}
+}
+function comPrazo(promise,ms){
+  let timer;
+  return Promise.race([promise,new Promise((_,falhou)=>{timer=setTimeout(()=>falhou(new Error('Tempo esgotado.')),ms)})])
+    .finally(()=>clearTimeout(timer));
+}
+async function testaPrivados(){
+  // Par descartável, nunca anunciado. Testa a gravação e a leitura da chave
+  // não extraível e a mesma derivação usada pela conversa, sem abrir a câmera.
+  const a=await parLocalOI('preparo',true);
+  const b=await crypto.subtle.generateKey(ECDH_OI,false,['deriveBits']);
+  const segredo=await crypto.subtle.deriveBits({name:'ECDH',public:b.publicKey},a.privateKey,256);
+  const chave=await derivarOI(segredo,'preparo','local');
+  const op={name:'AES-GCM',iv:crypto.getRandomValues(new Uint8Array(12))};
+  const cifra=await crypto.subtle.encrypt(op,chave,bytesOI('ok'));
+  return new TextDecoder().decode(await crypto.subtle.decrypt(op,chave,cifra))==='ok';
+}
+async function responderPreparo(p,tipo){
+  if(p.enviado===tipo||!/^preparo-[A-Z2-9]{12}$/.test(tipo)||!players.some(j=>j.id===p.uid))return;
+  p.enviado=tipo;p.bits=null;
+  const master=role==='master';
+  if(!master){p.rede='teste';p.quando=0;pintarPreparo()}
+  const atual=()=>salaEmEspera(p)&&p.enviado===tipo;
+  const local=testaArmazenamento(), privado=salaImpostor&&await comPrazo(testaPrivados(),3500).catch(()=>false);
+  if(!atual()||room.checagemSala!==tipo)return;
+  p.bits=(local?1:0)+(privado?2:0);
+  const sinal={tipo,ms:Date.now(),t:p.bits,...(salaImpostor?{de:p.uid,cap:0}:{jogadorId:p.uid})};
+  try{
+    await comPrazo(addDoc(collection(db,ROOT,p.codigo,colecaoTeste),sinal),6000);
+    if(!master&&atual()){p.rede='ok';p.quando=Date.now()}
+  }catch{if(!master&&atual())p.rede='erro'}
+  if(atual())pintarPreparo();
+}
+async function verificarPreparo(){
+  const p=preparo;
+  if(!p||!salaEmEspera(p)||role!=='master'||p.rede==='teste')return;
+  const tipo=p.teste='preparo-'+gerar()+gerar();
+  p.parar?.();p.respostas.clear();p.erroEscuta=false;p.rede='teste';p.quando=0;
+  pintarPreparo();
+  const atual=()=>salaEmEspera(p)&&p.teste===tipo;
+  try{
+    // A transação exige resposta do servidor. Nunca confirmar pelo cache,
+    // nem enfileirar a gravação em uma partida que já avançou.
+    const ref=roomRef(code);
+    await comPrazo(runTransaction(db,async tx=>{
+      const snap=await tx.get(ref), s=snap.data();
+      if(!atual()||p.rede!=='teste'||!s?.ativa||s.fase!=='sala'||s.mestreUid!==p.uid||s.caseId&&s.caseId!==CASE_ID)
+        throw new Error('Sala indisponível.');
+      tx.update(ref,{checagemSala:tipo});
+    }),6000);
+    if(!atual())return;
+    p.rede='ok';p.quando=Date.now();
+    const respostas=query(collection(db,ROOT,p.codigo,colecaoTeste),where('tipo','==',tipo));
+    p.parar=onSnapshot(respostas,{includeMetadataChanges:true},s=>{
+      if(!atual()||s.metadata.fromCache)return;
+      p.respostas.clear();
+      for(const d of s.docs){
+        const m=d.data(),uid=salaImpostor?m.de:m.jogadorId;
+        if(d.metadata.hasPendingWrites||m.tipo!==tipo||!Number.isInteger(m.t)||m.t<0||m.t>3)continue;
+        p.respostas.set(uid,m.t);
+      }
+      pintarPreparo();
+    },()=>{if(atual()){p.erroEscuta=true;pintarPreparo()}});
+  }catch{if(atual())p.rede='erro'}
+  if(atual())pintarPreparo();
+}
+function iniciarPreparo(){
+  const uid=auth.currentUser?.uid;
+  if(!uid||room?.ativa!==true||room.fase!=='sala'||gameReleased)return;
+  const master=role==='master';
+  if(!preparo||!salaEmEspera(preparo)){
+    encerrarPreparo();
+    preparo={codigo:code,uid,respostas:new Map(),relogio:setInterval(pintarPreparo,3000)};
+    window.addEventListener('offline',pintarPreparo);
+    window.addEventListener('online',pintarPreparo);
+    if(master){
+      if(TELAO)ouvirTelas();
+      verificarPreparo();
+    }
+  }
+  if(master)document.getElementById('drVerificar').onclick=verificarPreparo;
+  if(!master||room.checagemSala===preparo.teste)responderPreparo(preparo,room.checagemSala);
+  pintarPreparo();
 }
 function renderLobby(){
   if(!code||!room)return;const master=role==='master';
-  gate().innerHTML=`<div class="dr-shell"><div class="dr-brand">${esc(TITLE)} · ${master?'Mestre da Mesa':'Sala'}</div><div class="dr-card pf-card"><h2>${master?'Sala aberta':'Você entrou'}</h2><div class="dr-code">${esc(code)}</div>${master?`<div class="dr-qr">${qr(code)}</div><p class="dr-note">QR e código ficam nesta sala durante toda a entrada dos participantes.</p>`:''}<div class="dr-list">${players.map(p=>{const f=FORMAS[p.forma]||FORMAS.n;return `<div class="dr-player"><span>${f.emoji} ${esc(p.nome||'Jogador')}</span><b>${p.mestre?'Mestre':'Jogador'}</b></div>`}).join('')||'<div class="dr-player"><span>Aguardando jogadores…</span></div>'}</div>${master?`<button class="dr-btn" id="drStart">Iniciar partida</button>`:`<p class="dr-note">Aguardando o Mestre iniciar a partida…</p>`}</div></div>`;
+  const aberto=document.getElementById('drPreparo')?.open;
+  const foco=document.activeElement?.id, resumoEmFoco=document.activeElement===document.querySelector('#drPreparo summary');
+  gate().innerHTML=`<div class="dr-shell ${master?'dr-previa':''}"><div class="dr-brand">${esc(TITLE)} · ${master?'Mestre da Mesa':'Sala'}</div><div class="dr-card pf-card"><div class="dr-convite"><h2>${master?'Sala aberta':'Você entrou'}</h2><div class="dr-code">${esc(code)}</div>${master?`<div class="dr-qr">${qr(code)}</div><p class="dr-note">Convide pelo QR ou pelo código.</p>`:''}</div><div>${painelPreparo(master)}<div class="dr-list">${players.map(p=>{const f=FORMAS[p.forma]||FORMAS.n;return `<div class="dr-player"><span>${f.emoji} ${esc(p.nome||'Jogador')}</span><b>${p.mestre?'Mestre':'Jogador'}</b></div>`}).join('')||'<div class="dr-player"><span>Aguardando jogadores…</span></div>'}</div>${master?`<button class="dr-btn" id="drStart">Iniciar partida</button>`:`<p class="dr-note">Aguardando o Mestre iniciar a partida…</p>`}</div></div></div>`;
+  if(aberto!=null)document.getElementById('drPreparo').open=aberto;
+  iniciarPreparo();
+  if(resumoEmFoco)document.querySelector('#drPreparo summary')?.focus({preventScroll:true});
+  if(foco==='drStart'||foco==='drVerificar')document.getElementById(foco)?.focus({preventScroll:true});
   if(master)document.getElementById('drStart').onclick=async()=>{
     const patch={fase:'jogo',iniciadaEmMs:Date.now()};
     try{
@@ -380,11 +590,12 @@ function renderLobby(){
   }
 }
 function liberar(detail){
+  encerrarPreparo();
   gameReleased=true;document.getElementById('dragonRoomGate')?.remove();
   const MPC=window.MosaicoPapelCamada;
   if(MPC){detail.papelCamada=MPC.carregar(casoPapel());}
   window.MOSAICO_ROOM=detail;
-  if(role==='master'){instalarSalaPersistente();if(code)ouvirTelas();}
+  if(role==='master'){instalarSalaPersistente();if(code&&TELAO&&!unsubTelas)ouvirTelas();}
   window.dispatchEvent(new CustomEvent(READY_EVENT,{detail}));
 }
 /* O PONTO DE EXTENSÃO DA AÇÃO DO MESTRE.
@@ -444,7 +655,7 @@ function lerBase64OI(s){
   exigirOI(btoa(raw)===s);
   return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
-async function parLocalOI(id){
+async function parLocalOI(id,teste=false){
   // Gerar antes de abrir a transação permite consultar e inserir atomicamente
   // mesmo se outra aba tentar entrar na mesma sala ao mesmo tempo.
   const novo=await crypto.subtle.generateKey(ECDH_OI,false,['deriveBits']);
@@ -457,8 +668,13 @@ async function parLocalOI(id){
   try{
     return await new Promise((resolve,reject)=>{
       const tx=banco.transaction('chaves','readwrite');
-      const tabela=tx.objectStore('chaves'), ler=tabela.get(id);
+      const tabela=tx.objectStore('chaves');
+      // A gravação descartável usa a mesma transação para ler e remover o par.
+      if(teste)tabela.put(novo,id);
+      const ler=tabela.get(id);
+      if(teste)tabela.delete(id);
       ler.onsuccess=()=>{
+        if(teste){if(!ler.result||ler.result.privateKey.extractable!==false)tx.abort();return}
         if(!ler.result){
           try{tabela.add(novo,id)}catch(e){tx.abort();reject(e)}
         }
@@ -546,13 +762,16 @@ async function chaveDaDuplaOI(c,numero){
   exigirOI(raw.length===65&&raw[0]===4);
   const publica=await crypto.subtle.importKey('raw',raw,ECDH_OI,false,[]);
   const segredo=await crypto.subtle.deriveBits({name:'ECDH',public:publica},local.privada,256);
-  const base=await crypto.subtle.importKey('raw',segredo,'HKDF',false,['deriveKey']);
   const dupla=[[c.uid,local.publica],[uid,registro.txt]].sort((a,b)=>a[0]<b[0]?-1:1);
-  const chave=await crypto.subtle.deriveKey({
-    name:'HKDF',hash:'SHA-256',salt:bytesOI(c.contexto),info:bytesOI(JSON.stringify(dupla))
-  },base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const chave=await derivarOI(segredo,c.contexto,JSON.stringify(dupla));
   c.pares.set(uid,chave);
   return chave;
+}
+async function derivarOI(segredo,contexto,info){
+  const base=await crypto.subtle.importKey('raw',segredo,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({
+    name:'HKDF',hash:'SHA-256',salt:bytesOI(contexto),info:bytesOI(info)
+  },base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 function cifraOI(c,id,m,iv){
   exigirOI(iv.length===12);

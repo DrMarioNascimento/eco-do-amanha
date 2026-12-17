@@ -982,18 +982,20 @@
     if(arquivo.edicao!==2){
       const velha=arquivo.atual;
       if(velha&&!velha.fim&&velha.leads?.length)arquivo.esboco=velha.leads.map(l=>l.texto);
-      arquivo.pares=arquivo.historico.filter(h=>h.pontos===3&&h.par?.length===2).map(h=>h.par.slice().sort().join('/')).filter((x,i,a)=>a.indexOf(x)===i);
       arquivo.atual=null; arquivo.edicao=2;
     }
+    restaurarVias();
     if(arquivo.atual&&arquivo.atual.personagem==null)arquivo.atual.personagem=String(o.personagem??'');
     if(!arquivo.atual || turno!==arquivo.atual.turno || (arquivo.atual.contextoNoite&&arquivo.atual.contextoNoite!==origemDaNoite())) nova(arquivo.atual?.fim?(arquivo.atual.indice+1)%menu.length:arquivo.atual?.indice);
-    else {ficha=arquivo.atual;ficha.turno=turno;salvar();}
+    else {ficha=arquivo.atual;ficha.ciclo??=arquivo.seq+1;ficha.turno=turno;salvar();}
     anterior=o.modo==='noite'&&o.anterior?.parecer ? o.anterior:null;
     return resumo();
   }
   function nova(indice=arquivo.seq%menu.length) {
     const abertura=Date.now();
-    ficha=arquivo.atual={turno:chaveTurno(ctx),indice,abriu:abertura,leads:[],rascunho:null,decisao:null,confianca:'',fim:false,desvios:0,par:[],operacoes:[],papel:arquivo.funcao};
+    const ultimaAta=arquivo.atual;
+    const ciclo=ultimaAta?.turno===chaveTurno(ctx)&&ultimaAta.contextoNoite===origemDaNoite()&&ultimaAta.ciclo!=null?ultimaAta.ciclo:arquivo.seq+1;
+    ficha=arquivo.atual={ciclo,turno:chaveTurno(ctx),indice,abriu:abertura,leads:[],rascunho:null,decisao:null,confianca:'',fim:false,desvios:0,par:[],operacoes:[],papel:arquivo.funcao};
     const visitas=arquivo.historico.filter(x=>x.partida===indice+1).length;
     const anteriorOlhar=arquivo.historico.slice().reverse().find(x=>x.partida===indice+1&&Number.isInteger(x.olhar));
     const chavePessoa=String(ctx.personagem??ctx.pessoa??'local');
@@ -1018,13 +1020,13 @@
     return {consequencia,ramos,olhares,duvidas,q:card[0],fato:card[1],teses:[card[2],card[3],card[8]],obs:card.slice(4,8)};
   }
   function origens(){return [...new Set(ficha.leads.map(l=>l.origem))];}
-  function matriz(){return livro.pares[casa.banco][ficha.indice+1];}
+  function matriz(i=ficha.indice){return livro.pares[casa.banco][i+1];}
   function codigoPar(a,b){return [a%4,b%4].sort().join('');}
-  function serve(a,b){
+  function serve(a,b,i=ficha.indice){
     if(![a,b].every(n=>Number.isInteger(n)&&n>=0&&n<=7)||a===b)return false;
     // A diligência suplementar acompanha a pista de origem. As quatro
     // observações iniciais também permitem confrontos entre vias.
-    return a>=4||b>=4 ? a%4===b%4 : matriz().includes(codigoPar(a,b));
+    return a>=4||b>=4 ? a%4===b%4 : matriz(i).includes(codigoPar(a,b));
   }
   function fragilidade(par=ficha.par){
     if(par.length<2)return 'Há apenas uma origem citada.';
@@ -1038,32 +1040,90 @@
     return (casa.tardia?.includes(ficha.indice)||ficha.desvios>=2||ficha.reserva?4:3)+(ficha.extra||0);
   }
   function pontosLivres(){return Math.max(0,orcamento()-ficha.operacoes.length);}
-  function chave(i){return (ficha.indice+1)+'·'+['M','T','L','E'][i%4]+(i>=4?'2':'');}
+  const siglas=['M','T','L','E'];
+  function chave(i){return (ficha.indice+1)+'·'+siglas[i%4]+(i>=4?'2':'');}
+  function lerFonte(codigo,i){
+    const m=/^(\d+)·([MTLE])(2?)$/.exec(codigo);
+    return m&&Number(m[1])===i+1?siglas.indexOf(m[2])+(m[3]?4:0):-1;
+  }
+  function nomesVias(indices){
+    return rotas.filter((_,r)=>indices.some(n=>n>=0&&n%4===r));
+  }
+  // A via de entrada continua em "rota". Só o par citado comprova uma via.
+  function viaDoPar(indices,i){
+    if(indices.length!==2||!serve(indices[0],indices[1],i))return '';
+    const nomes=nomesVias(indices);
+    return nomes.length===1?nomes[0]:'Mista · '+nomes.join(' + ');
+  }
+  function explorar(i,nomes){
+    const anteriores=arquivo.exploradas[i]||[];
+    arquivo.exploradas[i]=rotas.filter(r=>anteriores.includes(r)||nomes.includes(r));
+  }
+  function progressoVias(i=ficha.indice){
+    const pares=arquivo.pares.filter(p=>p.startsWith((i+1)+'·'));
+    const vias=pares.map(p=>viaDoPar(p.split('/').map(c=>lerFonte(c,i)),i));
+    const exploradas=arquivo.exploradas[i]||[];
+    return {exploradas,sustentadas:rotas.filter(r=>vias.includes(r)),
+      mistas:vias.filter(v=>v.startsWith('Mista')).map(v=>v.slice('Mista · '.length)),pares};
+  }
+  // Os pares acumulados sobrevivem ao limite local de 90 atas. Em versões
+  // antigas, uma consulta sem ata nem par preservado não pode ser inferida.
+  function restaurarVias(){
+    arquivo.exploradas??={};
+    arquivo.validas??={};
+    const pares=new Set();
+    function incorporar(i,par){
+      if(!menu[i]||!Array.isArray(par))return '';
+      const indices=par.map(c=>lerFonte(c,i)),via=viaDoPar(indices,i);
+      if(via){
+        pares.add(par.slice().sort().join('/'));
+        arquivo.validas[i]=true;
+        explorar(i,nomesVias(indices));
+      }
+      return via;
+    }
+    for(const p of arquivo.pares||[]){
+      if(typeof p==='string')incorporar(Number(p.split('·')[0])-1,p.split('/'));
+    }
+    for(const h of arquivo.historico){
+      const i=h.partida-1;
+      if(!menu[i])continue;
+      h.viasExploradas=nomesVias((h.origens||h.fontes?.map(l=>l.chave)||[]).map(c=>lerFonte(c,i)));
+      if(!h.viasExploradas.length&&rotas.includes(h.rota))h.viasExploradas=[h.rota];
+      explorar(i,h.viasExploradas);
+      h.viaSustentada=h.pontos===3?incorporar(i,h.par):'';
+    }
+    arquivo.pares=[...pares];
+  }
   function tituloFonte(i){return i<4?fonte[i]:dados().ramos[i-4][0];}
   function resumo(){
     if(!ficha) return {estado:'aberto',parecer:'',pontos:0,origens:[],rota:'',confianca:''};
     const card=dados(),o=origens(),assinado=ficha.decisao!=null;
-    const valido=assinado && ficha.decisao===0 && ficha.par.length===2 && ficha.par.every(i=>o.includes(i)) && serve(...ficha.par);
+    const parValido=ficha.par.length===2 && ficha.par.every(i=>o.includes(i)) && serve(...ficha.par);
+    const valido=assinado && ficha.decisao===0 && parValido;
     const limite=ficha.ressalva;
-    const estado=limite?(limite.pontos?'limite':'pendente'):!assinado?'aberto':!valido&&ficha.decisao!==0?'rever':valido?'sustentado':'hipotese';
+    // Com provas insuficientes a devolutiva é igual para todas as hipóteses.
+    const estado=limite?(limite.pontos?'limite':'pendente'):!assinado?'aberto':ficha.par.length<2?'hipotese':valido?'sustentado':'rever';
     const parecer=limite?(limite.pontos?'Limite demonstrado. '+limite.duvida+' Verificação proposta — '+limite.proxima+'.':'Conclusão suspensa.'):assinado?card.teses[ficha.decisao]:'';
     const p=perspectiva();
     return {estado,parecer,pontos:limite?limite.pontos:valido?3:0,origens:o.map(chave),rota:rotas[o[0]]||'',confianca:ficha.confianca,
+      viasExploradas:nomesVias(o),viaSustentada:valido?viaDoPar(ficha.par,ficha.indice):'',dicasRecebidas:ficha.dicasRecebidas||0,
       pergunta:card.q,partida:ficha.indice+1,perfil:funcoes[ficha.papel],desvios:ficha.desvios,acoes:ficha.operacoes.length,
       hipotese:ficha.rascunho==null?'':card.teses[ficha.rascunho],revisao:assinado&&ficha.rascunho!==null&&ficha.decisao!==ficha.rascunho,
       par:ficha.par.map(chave),inedito:!!ficha.inedito,limite:limite&&!limite.duvida?'':limite&&ficha.par.length===1?'A segunda consulta não acrescentou uma origem independente.':assinado?fragilidade():'',
       contextoNoite:ficha.contextoNoite||origemDaNoite(),personagem:ficha.personagem||'',
       ressalva:limite||null,olhar:p.tipo,relato:marcos()?'':p.fala,auxilio:ficha.ajuda||'',
-      efeito:limite?limite.retorno:!assinado?'':valido?card.consequencia:ficha.decisao===0?'A providência fica suspensa até comprovar o que falta.':'A mesa devolve a conclusão para revisão. Os registros continuam válidos.',
+      efeito:limite?limite.retorno:!assinado?'':valido?card.consequencia:!parValido?'A mesa aguarda um confronto de provas para avaliar a hipótese.':'A mesa devolve a conclusão para revisão. Os registros continuam válidos.',
       fez:ficha.usou||'',oficina:ficha.oficina||null,entrada:ficha.abriu,certezaInicial:ficha.antes||'',
       angulo:p.nome,consultas:ficha.leads.map(l=>l.hora),orcamento:orcamento()};
   }
   function gravarAta() {
     if(ficha.fim || ficha.decisao==null)return;
     const r=resumo(), par=r.par.slice().sort().join('/');
+    explorar(ficha.indice,r.viasExploradas);
     if(r.pontos===3 && !arquivo.pares.includes(par)){ficha.inedito=true;arquivo.pares.push(par);}
     ficha.fim=true;
-    const entry={...resumo(),fontes:ficha.leads.map(l=>({chave:chave(l.origem),titulo:l.eco?'Pista inconclusiva':tituloFonte(l.origem),nota:l.texto,recuperadaDe:l.de||null})),caminho:ficha.operacoes.slice(),hora:Date.now(),registro:ficha.diario||{},provisorio:ficha.provisorio||'',reuso:!!ficha.reuso};
+    const entry={...resumo(),ciclo:ficha.ciclo,aposConsulta:ficha.aposConsulta??1,fontes:ficha.leads.map(l=>({chave:chave(l.origem),titulo:l.eco?'Pista inconclusiva':tituloFonte(l.origem),nota:l.texto,recuperadaDe:l.de||null})),caminho:ficha.operacoes.slice(),hora:Date.now(),registro:ficha.diario||{},provisorio:ficha.provisorio||'',reuso:!!ficha.reuso};
     arquivo.historico.push(entry);arquivo.historico=arquivo.historico.slice(-90);arquivo.seq++;
     arquivo.validas??={};
     if(entry.pontos===3)arquivo.validas[ficha.indice]=true;
@@ -1087,6 +1147,7 @@
       'O laudo reproduz o resultado anterior. A oficina não repetiu o ensaio com outro controle.'
     ][i]) : i>=4 ? card.ramos[i-4][1] : card.obs[i];
     ficha.leads.push({origem:i,eco,texto,hora:Date.now()});
+    explorar(ficha.indice,[rotas[i%4]]);
     ficha.operacoes.push((eco?'via ':'')+chave(i));
     if(i<4)ficha.foco=i;
     if(eco)ficha.desvios++;
@@ -1098,7 +1159,7 @@
   }
   function redigir(i){
     if(ficha.fim||!ficha.leads.length||![0,1,2].includes(i))return;
-    if(ficha.rascunho===null){ficha.rascunho=i;etapa='campo';painel=1;}
+    if(ficha.rascunho===null){ficha.rascunho=i;ficha.aposConsulta=ficha.leads.length;etapa='campo';painel=1;}
     else {mao=ficha.minuta=i;etapa='ata';}
     salvar();
   }
@@ -1125,20 +1186,163 @@
   }
   function relatorio(x){
     const nomes={aberto:'Em aberto',rever:'Rever conclusão',hipotese:'Hipótese sem confronto',sustentado:'Conclusão sustentada',limite:'Limite demonstrado',pendente:'Decisão em aberto'};
-    return '<div class="label">'+nomes[x.estado]+' · '+x.pontos+'/3</div>'+bloco(x.ressalva?.pontos?x.ressalva.duvida+' Verificação proposta — '+x.ressalva.proxima+'.':x.parecer)+inf([nomeOrigem(x.contextoNoite),x.angulo,x.perfil,x.rota,x.confianca,x.par?.length?'Fontes citadas '+x.par.join(' + '):''].filter(Boolean).join(' · '))+
+    return '<div class="label">'+nomes[x.estado]+' · '+x.pontos+'/3</div>'+bloco(x.ressalva?.pontos?x.ressalva.duvida+' Verificação proposta — '+x.ressalva.proxima+'.':x.parecer)+inf([nomeOrigem(x.contextoNoite),x.angulo,x.perfil,x.rota?'Entrada pela via '+x.rota:'',x.confianca,x.par?.length?'Fontes citadas '+x.par.join(' + '):''].filter(Boolean).join(' · '))+
+      (x.viaSustentada?inf('Conclusão pela via '+x.viaSustentada+(x.inedito?' · combinação inédita':'')):'')+
+      (x.dicasRecebidas?inf('Dicas solicitadas · '+x.dicasRecebidas):'')+
       (x.limite?inf(x.limite):'')+(x.efeito?'<div class="retorno">'+escape(x.efeito)+'</div>':'')+
       (x.auxilio?inf(x.auxilio):'')+(x.fez?inf('Contribuição · '+x.fez):'')+(x.oficina?inf(x.oficina.modo+' · '+x.oficina.observacao):'');
   }
   function opcoes(card){
     return '<div class="stack">'+misturar([0,1,2],k+'|'+arquivo.seq).map(i=>bot('t'+i,escape(card.teses[i]),mao===i?'ativo':'')).join('')+'</div>';
   }
+  // O parecer e suas fontes ficam no mesmo arquivo pessoal do Caderno.
+  // O índice do ciclo é local. Os eventos do jogo não são gravados nem transmitidos aqui.
+  let encerrarBalanco=null;
+  function leiturasDoCiclo(hs){
+    const notas=[];
+    function observar(titulo,teste,explicar){
+      const encontrados=hs.map((h,i)=>teste(h,i)?i:-1).filter(i=>i>=0);
+      if(!encontrados.length)return;
+      const i=encontrados.at(-1);
+      notas.push({titulo,vezes:encontrados.length,i,texto:explicar(hs[i])});
+    }
+    observar('Certeza sem apoio suficiente',h=>h.confianca==='Com segurança'&&['hipotese','rever'].includes(h.estado)&&h.limite,
+      h=>h.par.length<2?'Você assinou com segurança citando só uma origem. Que verificação independente poderia mudar sua resposta?':
+      'Você assinou com segurança, mas o par deixou uma lacuna. '+h.limite);
+    observar('Confiança e resultado',h=>h.confianca==='Com segurança'&&h.estado==='rever'&&!h.limite,
+      ()=> 'Você declarou segurança e o confronto pediu revisão. Qual detalhe das fontes enfraquece sua leitura?');
+    observar('Cautela',h=>h.estado==='limite',
+      h=>'Você identificou o que faltava antes de concluir e propôs uma verificação. '+h.ressalva.proxima.replace(/[.]$/,'')+'.');
+    observar('Mudança de hipótese',h=>h.revisao&&!h.ressalva,
+      h=>h.estado==='sustentado'?'Você mudou sua leitura e sustentou a nova conclusão com '+h.par.join(' e ')+'. Qual das duas pistas fez diferença?':'Você trocou de hipótese. O novo parecer ainda precisa de revisão. O que enfraqueceu a primeira ideia?');
+    observar('Persistência', (h,i)=>h.estado==='sustentado'&&(h.desvios>0||hs.slice(0,i).some(a=>a.partida===h.partida&&a.estado!=='sustentado')),
+      h=>h.desvios?'Uma pista repetia a origem de outra. Você seguiu investigando até reunir um par válido.':'Você retomou uma questão que tinha ficado em aberto e conseguiu sustentar a conclusão.');
+    observar('Decisão com uma única fonte',h=>h.estado==='hipotese'&&h.confianca!=='Com segurança'&&h.origens.length===1,
+      h=>h.desvios?'A segunda consulta repetiu a primeira origem. Vale procurar quem observou o fato de outra posição.':'Você encerrou a busca na primeira fonte. Que indício poderia contrariá-la?');
+    observar('Cruzamento de vias',h=>h.viaSustentada?.startsWith('Mista'),
+      h=>'Você combinou a via '+h.viaSustentada.slice('Mista · '.length).toLowerCase().replace(' + ',' e a via ')+' para sustentar a mesma conclusão.');
+    observar('Hipótese confirmada',h=>h.estado==='sustentado'&&!h.revisao,
+      h=>'Você manteve a primeira leitura depois de conferir '+h.par.join(' e ')+'. Que evidência faria você mudar de ideia?');
+    if(!notas.length&&hs.length)notas.push({titulo:'O que faltou?',i:hs.length-1,vezes:1,texto:'A última questão continua em aberto. Qual nova observação permitiria separar as hipóteses?'});
+    return notas;
+  }
+  function abrirBalanco(eventos=[]){
+    const d=w.document;
+    if(!d?.body)return false;
+    encerrarBalanco?.();
+    const eventosJogo=(Array.isArray(eventos)?eventos:[]).filter(e=>e&&typeof e.titulo==='string'&&typeof e.texto==='string'&&e.texto.trim());
+    const hs=(arquivo?.historico||[]).filter(h=>h.ciclo!=null&&h.ciclo===ficha?.ciclo&&h.partida>0&&h.partida<=menu.length&&!falta(h.partida-1)&&!esperaAnexo(h.partida-1));
+    const reflexoes=leiturasDoCiclo(hs), principal=eventosJogo.find(e=>e.reflexao)||(!hs.length&&eventosJogo.at(-1));
+    const foco=root?.activeElement||d.activeElement;
+    const host=d.createElement('div');host.id='mosaico-balanco';
+    const sr=host.attachShadow({mode:'open'});
+    const btn=(ch,t)=>'<button type="button" data-ver="'+ch+'">'+escape(t)+'</button>';
+    const detalhe=(t,s)=>'<small>'+escape(t)+'</small><p>'+escape(s)+'</p>';
+    const sigla={costa:'A Casa da Costa',banco:'A Manhã do Carro-Forte',eco:'O Eco do Amanhã'}[livro.id];
+    const abas=[['sintese','Análise'],['jogo','Partida'],['linha','Caderno']].filter(([k])=>k==='sintese'||(k==='jogo'?eventosJogo.length:hs.length));
+    sr.innerHTML='<style>'+estiloBalanco+'</style><dialog aria-label="Minha investigação"><header><div><small>'+escape(sigla)+'</small><h1>Minha investigação</h1></div>'+btn('sair','Fechar')+'</header>'+
+      (abas.length>1?'<nav aria-label="Rever investigação">'+abas.map(([ch,t])=>btn(ch,t)).join('')+'</nav>':'')+
+      '<main tabindex="-1"></main></dialog>';
+    const painel=sr.querySelector('dialog'),miolo=sr.querySelector('main');
+    let indice=hs.length-1;
+    function sintese(){
+      const cont=(n,t)=>'<div><strong>'+n+'</strong> '+t+'</div>';
+      return (principal?'<aside>'+detalhe(principal.titulo,principal.texto)+'</aside>':'')+
+        (hs.length?'<div class="numeros">'+cont(hs.length,hs.length===1?'parecer':'pareceres')+
+        cont(hs.filter(h=>h.estado==='sustentado').length,'com prova')+
+        cont(hs.filter(h=>h.revisao&&!h.ressalva).length,'com mudança')+'</div>'+
+        '<p class="nota">Estas observações descrevem seus pareceres nesta partida. Não alteram o placar.</p>'+
+        reflexoes.map(({titulo,texto,vezes,i},j)=>'<details '+(!j?'open':'')+'><summary>'+escape(titulo)+(vezes>1?' · '+vezes+' vezes':'')+'</summary><p>'+escape(texto)+'</p>'+btn('ver'+i,'Rever o parecer '+(i+1))+'</details>').join(''):
+        '<p class="nota">Nenhum parecer assinado no Caderno nesta partida. Ao investigar, registre uma hipótese e cite as fontes para comparar sua primeira leitura com a conclusão.</p>')+
+        (eventosJogo.length?btn('jogo','Rever a partida'):'');
+    }
+    function passo(titulo,texto,tipo='',extra=''){
+      return '<li class="'+tipo+'">'+detalhe(titulo,texto)+extra+'</li>';
+    }
+    function linha(){
+      const a=hs[indice],lista=a.fontes||[];
+      const opcoes=hs.map((h,i)=>'<option value="'+i+'" '+(i===indice?'selected':'')+'>Parecer '+(i+1)+' de '+hs.length+' · Pergunta '+h.partida+'</option>').join('');
+      let corpo='';
+      for(let i=0;i<=lista.length;i++){
+        if(i===a.aposConsulta&&a.hipotese)corpo+=passo('Minha hipótese'+(a.certezaInicial?' · '+a.certezaInicial:''),a.hipotese,'ideia');
+        const l=lista[i];if(!l)continue;
+        const citado=a.par.includes(l.chave)&&l.titulo!=='Pista inconclusiva';
+        corpo+=passo([l.chave,l.titulo,l.recuperadaDe?'Recuperada':'',citado?'Citada':''].filter(Boolean).join(' · '),l.nota,citado?'prova':'');
+      }
+      const resultado={rever:'Rever conclusão',hipotese:'Prova insuficiente',sustentado:'Conclusão sustentada',limite:'Limite demonstrado',pendente:'Em aberto'}[a.estado];
+      corpo+=passo([resultado,a.confianca].filter(Boolean).join(' · '),a.parecer,'ideia',
+        (a.registro?.motivo?detalhe('Minha justificativa',a.registro.motivo):'')+detalhe('Consequência',a.efeito)+(a.limite?detalhe('O que faltou',a.limite):''));
+      return '<select aria-label="Escolher parecer">'+opcoes+'</select><h2>'+escape(a.pergunta)+'</h2><ol>'+corpo+'</ol>';
+    }
+    function pintar(pagina){
+      sr.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ver===pagina)));
+      miolo.innerHTML=pagina==='linha'&&hs.length?linha():pagina==='jogo'?'<h2>Linha do tempo da partida</h2><ol>'+eventosJogo.map(e=>passo(e.titulo,e.texto,e.reflexao?'ideia':'')).join('')+'</ol>':sintese();
+      miolo.scrollTop=0;
+    }
+    function fechar(){
+      if(!host.isConnected)return;
+      encerrarBalanco=null;
+      if(painel.open&&painel.close)painel.close();
+      host.remove();
+      if(foco?.isConnected)foco.focus?.({preventScroll:true});
+    }
+    sr.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();fechar();}});
+    sr.addEventListener('change',e=>{
+      if(e.target.tagName!=='SELECT')return;
+      indice=e.target.selectedIndex;pintar('linha');miolo.querySelector('select').focus({preventScroll:true});
+    });
+    sr.addEventListener('click',e=>{
+      e.stopPropagation();
+      const b=e.target.closest('button[data-ver]');if(!b)return;
+      const ch=b.dataset.ver;
+      if(ch==='sair')return fechar();
+      if(/^ver\d+$/.test(ch)){indice=Number(ch.slice(3));pintar('linha');}
+      else pintar(ch);
+      if(!b.isConnected)miolo.focus({preventScroll:true});
+    });
+    painel.addEventListener('cancel',fechar);
+    pintar('sintese');
+    (d.fullscreenElement||d.body).appendChild(host);
+    encerrarBalanco=fechar;
+    if(painel.showModal)painel.showModal();else painel.setAttribute('open','');
+    return true;
+  }
+  const estiloBalanco=`
+    :host{all:initial;--realce:${cor};--menta:#89e1cc;--mut:#bfd1db;--linha:#436375}
+    *{box-sizing:border-box}
+    dialog{padding:0;position:fixed;inset:0;margin:auto;z-index:2147483647;width:min(650px,96vw);max-width:none;max-height:94vh;max-height:94dvh;background:radial-gradient(ellipse at top right,#254457,transparent 56%),linear-gradient(156deg,#162d3a,#09141f 80%);color:#f8f4ea;border:1px solid #637f8b;border-radius:20px;box-shadow:0 30px 90px #01060b99;font:16px/1.45 system-ui,sans-serif;color-scheme:dark;overflow:hidden;overflow-wrap:anywhere}
+    dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#030b14db;backdrop-filter:blur(6px)}
+    header,nav,.numeros{display:flex;align-items:center;gap:8px}
+    header{justify-content:space-between;padding:16px 20px 12px}
+    h1,h2{font:600 26px/1.15 Georgia,serif;margin:3px 0}h2{font-size:21px;margin:10px 0}
+    small{display:block;color:var(--realce);font:700 12px/1.4 system-ui;letter-spacing:1px;text-transform:uppercase}
+    button,select,summary{cursor:pointer;min-height:44px;min-width:44px;font:600 15px/1.3 system-ui,sans-serif;padding:10px;touch-action:manipulation}
+    button,select{color:#f8fafb;background:linear-gradient(#345366,#1b3344);border:1px solid #63808e;border-radius:10px;box-shadow:0 3px #060f16}
+    summary{color:var(--menta);padding:13px 0}summary::marker{color:var(--menta)}button:hover,summary:hover{filter:brightness(1.15)}
+    :focus-visible{outline:3px solid var(--realce);outline-offset:2px}
+    nav{padding:0 20px 12px;border-bottom:1px solid var(--linha)}
+    nav button{flex:1;padding:7px 3px}nav [aria-pressed=true]{background:#0a1b28;color:var(--realce);border-color:var(--realce);box-shadow:inset 0 -3px var(--realce)}
+    select{width:100%;margin:4px 0}option{background:#152b3b}
+    main{padding:16px 20px max(18px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:none!important}
+    p{margin:5px 0 10px}aside{padding:13px 16px 6px;background:#0817208a;border-radius:2px 12px 12px 2px;border-left:3px solid var(--realce);margin-bottom:14px}
+    .numeros{gap:0;padding:8px 0}.numeros div{flex:1;border-left:1px solid var(--linha);text-align:center;font-size:13px;color:var(--mut);font-weight:500}.numeros div:first-child{border:0}
+    strong{display:block;color:var(--realce);font:600 32px/1.1 Georgia,serif}
+    .nota{font-size:14px;color:var(--mut);margin:8px 0 15px}
+    details{border-top:1px solid var(--linha)}details[open]{padding-bottom:14px}details>summary{list-style:none}summary::-webkit-details-marker{display:none}summary:before{content:"";display:inline-block;width:.45em;height:.45em;margin:0 12px 2px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}details[open]>summary:before{transform:rotate(45deg)}details p{margin-top:0}
+    ol{list-style:none;margin:22px 0 0 7px;padding:0;border-left:2px solid var(--linha)}
+    li{padding:0 0 10px 21px;position:relative}li:before{content:'';position:absolute;width:10px;height:10px;background:#a8bfce;border:3px solid #101e28;border-radius:50%;top:1px;left:-9px;box-shadow:0 0 0 1px #517283}
+    li.ideia:before{background:var(--realce)}li.prova:before{background:var(--menta)}li.prova small{color:var(--menta)}
+    li:last-child{padding-bottom:0}
+    @media(max-width:460px),(max-height:540px){header{padding:10px 12px}nav{padding:0 12px 9px;gap:6px}main{padding:10px 14px 18px}h1{font-size:21px}h2{font-size:19px}small{font-size:11px;letter-spacing:.6px}nav button{font-size:14px}aside{padding:10px 12px 3px}}
+    @media(max-width:360px){.numeros div{font-size:12px}header small{font-size:10px}h1{font-size:18px}main{font-size:15px}}
+    @media(max-height:470px) and (min-width:640px){dialog{width:min(94vw,880px)}header{padding:6px 14px}header small{display:none}nav{position:absolute;right:110px;top:6px;padding:0;border:0}nav button{min-width:90px}main{border-top:1px solid var(--linha)}}`;
   function historico(){
     return '<h2>Memória do caso</h2>'+painelSerie()+(arquivo.esboco?'<details><summary>Anotações da edição anterior</summary>'+arquivo.esboco.map(bloco).join('')+'</details>':'')+inf('Neste aparelho · '+arquivo.seq+' pareceres · '+arquivo.pares.length+' pares de rotas distintos.' )+
     (!arquivo.historico.length?bloco('Seu primeiro parecer ficará aqui. Você pode consultar os anteriores sem gastar uma ação.'):
     arquivo.historico.slice().reverse().map(x=>'<details><summary>'+escape([x.partida,nomeOrigem(x.contextoNoite),x.pergunta].filter(Boolean).join(' · '))+'</summary>'+relatorio(x)+
     (x.relato?inf(x.angulo+' · '+x.relato):'')+(x.registro?.ponte?inf('Relação com outra pergunta · '+x.registro.ponte):'')+
     inf('Primeira leitura · '+x.hipotese)+inf((x.revisao?'Revisão · ':'')+x.acoes+' ações · '+x.desvios+' desvios')+(x.registro?.lembranca?inf('Antes de investigar · '+x.registro.lembranca):'')+(x.registro?.motivo?inf('Justificativa · '+x.registro.motivo):'')+(x.registro?.valor?inf('Defendi · '+x.registro.valor):'')+x.fontes.map(l=>bloco((l.recuperadaDe?'Recuperada · ':'')+l.chave+' · '+(l.titulo?l.titulo+' · ':'')+l.nota)).join('')+'</details>').join(''))+
-    bot('campo','Voltar à pergunta','prim')+bot('baixar','Salvar meu histórico em JSON','sec');
+    bot('balanco','Minha investigação','sec')+bot('campo','Voltar à pergunta','prim')+bot('baixar','Salvar meu histórico em JSON','sec');
   }
   // Cada mediador quer preservar algo. Muda a ordem da consulta, nunca o fato.
   const interesses={
@@ -1296,6 +1500,7 @@
     if(!a)return;
     ficha.reuso=true;
     ficha.leads.push({origem:a.i,texto:a.nota,hora:Date.now(),arquivo:true,de:a.de});
+    explorar(ficha.indice,[rotas[a.i%4]]);
     ficha.foco=a.i%4;status='Fonte '+a.chave+' recuperada sem gastar uma ação.';painel=1;salvar();
   }
   function recuperarOpcoes(){
@@ -1344,19 +1549,47 @@
     status='Você retomou a pista '+chave(i)+' e fez a verificação pedida. A ressalva original continua no Histórico.';
     salvar();
   }
+  function placarVias(p,i){
+    return p.exploradas.length+'/4 exploradas · '+p.sustentadas.length+'/4 comprovadas · '+p.mistas.length+'/'+matriz(i).length+' mistas';
+  }
   function percursoNovo(){
-    const hs=arquivo.historico.filter(x=>x.partida===ficha.indice+1);
-    if(!hs.length)return '';
-    const feitas=new Set(hs.filter(x=>x.pontos===3).map(h=>h.rota));
-    const faltam=rotas.filter(x=>!feitas.has(x));
-    const ultima=hs.at(-1);
-    if(ultima.ressalva?.pontos)return inf('Ficou uma verificação em aberto · '+ultima.ressalva.proxima+'.');
-    if(faltam.length){
-      const outra=faltam.find(r=>r!==ultima.rota)||faltam[0];
-      return inf('Na última vez você começou pela via '+ultima.rota+'. '+(outra===ultima.rota?'Falta concluir por essa via.':'Experimente a via '+outra+'.'));
-    }
-    const pares=new Set(hs.filter(x=>x.pontos===3).map(x=>x.par.slice().sort().join('/')));
-    return inf('Você já concluiu pelas quatro vias. '+pares.size+' de '+(matriz().length+4)+' combinações de provas registradas.');
+    const i=ficha.indice,p=progressoVias(i);
+    if(!p.exploradas.length||marcos())return '';
+    const ultima=arquivo.historico.slice().reverse().find(x=>x.partida===i+1);
+    const falta=rotas.filter(r=>!p.sustentadas.includes(r));
+    const alvo=falta.find(r=>!p.exploradas.includes(r))||falta.find(r=>r!==ultima?.rota)||falta[0];
+    const convite=ultima?.ressalva?.pontos?'Ficou uma verificação em aberto · '+ultima.ressalva.proxima+'.':
+      alvo?'Experimente a via '+alvo+' e confira a pista com uma diligência própria.':
+      p.mistas.length<matriz(i).length?'Você já concluiu pelas quatro vias. Experimente uma combinação mista inédita.':
+      'Você já concluiu pelas quatro vias e encontrou todas as combinações desta pergunta.';
+    return inf(convite)+'<details class="oficio"><summary>'+placarVias(p,i)+'</summary>'+
+      inf('Exploradas · '+p.exploradas.join(', '))+
+      inf('Ainda não exploradas · '+(rotas.filter(r=>!p.exploradas.includes(r)).join(', ')||'nenhuma'))+
+      inf('Comprovadas com diligência própria · '+(p.sustentadas.join(', ')||'nenhuma'))+
+      inf('Combinações mistas · '+(p.mistas.join(' • ')||'nenhuma'))+'</details>';
+  }
+  function pedirDica(){
+    const h=arquivo.historico.at(-1);
+    if(etapa!=='fim'||!ficha.fim||marcos()||h?.entrada!==ficha.abriu||
+      !['hipotese','rever'].includes(resumo().estado)||(ficha.dicasRecebidas||0)>=2)return;
+    h.dicasRecebidas=ficha.dicasRecebidas=(ficha.dicasRecebidas||0)+1;
+    salvar();
+  }
+  function pistasDeRevisao(x,c){
+    if(marcos())return '';
+    const nivel=x.dicasRecebidas;
+    const via=ficha.par[0]%4;
+    const outra=[0,1,2,3].find(i=>!origens().includes(i))??((via+1)%4);
+    const pista=x.estado==='hipotese'&&ficha.par.length===1&&ficha.leads.some(l=>l.eco&&l.origem===via)?
+      'O desvio repete a primeira origem. Quem poderia confirmar o fato sem depender dela?':
+      ['O que o vestígio mostra diretamente? O que foi apenas presumido?',
+       'Separe o que a pessoa viu do que deduziu ou ouviu de alguém.',
+       'Reconstrua a ordem dos fatos. Que parte da hipótese depende de um salto nessa sequência?',
+       'Qual detalhe da cena pode mudar o resultado se você repetir o teste?'][via];
+    const alvo=x.limite&&!origens().includes(via+4)?via:outra;
+    return (nivel?bloco(pista):'')+(nivel===2?
+      inf('Na próxima tentativa, investigue pela via '+rotas[alvo]+' e peça “'+c.ramos[alvo][0]+'”. Qual hipótese essa verificação pode derrubar?'):
+      bot('dica',nivel?'Sugerir uma verificação':'Pedir uma dica','sec'));
   }
 
   function certeza(){
@@ -1388,18 +1621,20 @@
       bot('escolher','Outra pergunta','sec')+'</div>';
   }
   function painelSerie(){
-    const hs=arquivo.historico;
-    const cont=rotas.map(r=>hs.filter(h=>h.rota===r).length);
+    const progresso=menu.map((_,i)=>progressoVias(i));
+    const cont=rotas.map(r=>progresso.filter(p=>p.sustentadas.includes(r)).length);
     return '<div class="curso"><strong>'+Object.keys(arquivo.validas||{}).length+' de 15</strong> dúvidas sustentadas neste caso'+
-      '<div class="faixa">'+menu.map((_,i)=>'<i class="'+(arquivo.validas?.[i]?'sim':hs.some(h=>h.partida===i+1)?'talvez':'')+'"></i>').join('')+'</div></div>'+
-      (hs.length?inf(rotas.map((v,i)=>v+' '+cont[i]).join(' · ')):'');
+      '<div class="faixa">'+progresso.map((p,i)=>'<i class="'+(arquivo.validas?.[i]?'sim':p.exploradas.length?'talvez':'')+'"></i>').join('')+'</div></div>'+
+      (arquivo.pares.length?inf('Vias comprovadas · '+rotas.map((v,i)=>v+' '+cont[i]).join(' · ')+' · Mistas '+progresso.reduce((n,p)=>n+p.mistas.length,0)):'');
   }
   function escolher(){
-    return '<h2>O mesmo caso, outra pergunta</h2>'+painelSerie()+inf('As atas e as observações ficam disponíveis no Histórico. Cada nova pergunta tem seu próprio limite de consultas.')+
+    return '<h2>O mesmo caso, outra pergunta</h2>'+painelSerie()+inf('Reabra uma pergunta para experimentar outra via. Uma pista e sua diligência comprovam uma via. Duas pistas de vias diferentes podem formar uma combinação mista.')+
       '<div class="stack perguntas">'+menu.map((l,i)=>{
         const cap=falta(i),t=esperaAnexo(i);
         const texto=cap?'A partir do capítulo '+casa.minimo[i]:t?'Aguardando o termo da tarde':l[0].replace(/\{(\w+)\}/g,(_,n)=>livro.variantes[ctx.variante]?.[n]||'…');
-        return bot('q'+i,'<b>'+String(i+1).padStart(2,'0')+'</b> '+escape(texto)+(arquivo.validas?.[i]?' · ✓':''),i===ficha.indice?'ativo':'',!!(cap||t));
+        const p=progressoVias(i);
+        const progresso=cap||t?'':(arquivo.validas?.[i]?' · ✓':'')+(p.exploradas.length?'<br><small>'+placarVias(p,i)+'</small>':'');
+        return bot('q'+i,'<b>'+String(i+1).padStart(2,'0')+'</b> '+escape(texto)+progresso,i===ficha.indice?'ativo':'',!!(cap||t));
       }).join('')+'</div>'+bot('campo','Voltar','sec');
   }
   function contribuicao(){
@@ -1520,13 +1755,11 @@
       const x=resumo(),pendente=pendencia();
       body='<h2>'+escape(c.q)+'</h2><section class="lado-ata">'+relatorio(x)+
       (x.ressalva?'':x.estado==='sustentado'?bloco(x.revisao?'Você reviu a primeira leitura. A ata conserva as duas versões.':'O par citado sustenta esta leitura.')+
-        (f.inedito?inf('Novo par de rotas registrado no caderno.'):''):
-        bloco(x.estado==='hipotese'?'Sua hipótese é compatível com o caso, mas o par citado não resolve a questão.':'O confronto permite registrar o seguinte. '+c.teses[0])+
-        inf(x.estado==='hipotese'?x.desvios&&f.par.length<2?'O segundo documento repassou sua hipótese. Os dois registros têm a mesma origem e contam uma vez.':'Tente conferir a fonte por outro caminho na próxima investigação.':'A primeira interpretação precisa de revisão. Observe de novo o alcance das fontes citadas.'))+
+        inf(placarVias(progressoVias(),f.indice)):pistasDeRevisao(x,c))+
       '</section><section class="lado-controle"><details><summary>Rever as fontes consultadas</summary>'+notas()+'</details>'+depois()+
       inf('A ata está salva. O placar principal do jogo continua separado.')+
       (pendente?bot('retomar',escape(pendente.rotulo)+' · 1 ação','prim'):'')+
-      (x.estado!=='sustentado'?bot('rever','Reinvestigar esta dúvida','sec'):bot('rever','Ouvir outro ponto de vista','sec'))+bot('x','Voltar ao jogo','prim')+bot('mais','Próxima pergunta','sec')+bot('escolher','Outra pergunta','sec')+'</section>';
+      (x.estado!=='sustentado'?bot('rever','Reinvestigar esta dúvida','sec'):bot('rever','Ouvir outro ponto de vista','sec'))+bot('balanco','Minha investigação','sec')+bot('x','Voltar ao jogo','prim')+bot('mais','Próxima pergunta','sec')+bot('escolher','Outra pergunta','sec')+'</section>';
     }else if(etapa==='nova'){
       body='<h2>Reabrir o mesmo caso?</h2>'+bloco('As provas anteriores ficam no histórico. A pergunta e o orçamento de ações mudam. A próxima ata substitui o parecer ativo para esta etapa.')+
         bot('iniciar','Investigar a próxima dúvida','prim')+bot('ata','Manter o parecer','sec');
@@ -1597,7 +1830,9 @@
     ficha.mostrar=false;
     status='';
     if(a==='x')return sair();
+    if(a==='balanco')return abrirBalanco();
     if(a==='baixar')return exportar();
+    if(a==='dica'){pedirDica();desenhar(true);return;}
     if(a==='retomar'&&ficha.fim){retomarVerificacao();desenhar();return;}
     if(a==='rever'&&ficha.fim){nova(ficha.indice);etapa='campo';desenhar();return;}
     if(a==='escolher'&&(ficha.fim||!ficha.leads.length)){etapa='escolher';desenhar();return;}
@@ -1649,6 +1884,7 @@
     }
   }
   function sair(){
+    encerrarBalanco?.();
     encerrarOficina();
     clearInterval(temporizador);
     if(dialog?.open){if(dialog.close)dialog.close();else dialog.removeAttribute('open');}
@@ -1660,7 +1896,7 @@
     const d=w.document;
     if(!root){
       const host=d.createElement('div');host.id='mosaico-caderno';root=host.attachShadow({mode:'open'});
-      root.innerHTML='<style>'+css+'</style><dialog aria-label="Caderno de provas"><header><div><span>MOSAICO</span><b>Caderno de provas</b></div>'+bot('x','Fechar','alt')+'</header><main></main></dialog>';
+      root.innerHTML='<style>'+css+'\ndialog button,dialog summary,dialog select,dialog .of-lab button,dialog .of-lab input[type=range]{min-height:44px!important}dialog button{min-width:44px}dialog .of-lab .of-ar button{min-width:44px}</style><dialog aria-label="Caderno de provas"><header><div><span>MOSAICO</span><b>Caderno de provas</b></div>'+bot('x','Fechar','alt')+'</header><main></main></dialog>';
       dialog=root.querySelector('dialog');
       root.addEventListener('input',escrever);
       root.addEventListener('change',escrever);
@@ -1670,7 +1906,7 @@
         e.stopPropagation();
         const a=b.dataset.a;
         agir(a);
-        if(e.isTrusted&&e.detail===0&&dialog.open){
+        if(e.isTrusted&&e.detail===0&&dialog.open&&!encerrarBalanco){
           const item=root.querySelector('button[data-a="'+a+'"]:not(:disabled)') || root.querySelector('main h2');
           if(item){if(item.tagName==='H2')item.tabIndex=-1;item.focus({preventScroll:false});}
         }
@@ -2088,5 +2324,5 @@
   }
 
   const css=":host{all:initial;--oro:#76e7d3;--ink:#0f1e29;--edge:#435967;--txt:#f5f1e8;--mut:#bfd0d9}\n*{box-sizing:border-box}\ndialog{padding:0;position:fixed;inset:0;margin:auto;width:min(620px,96vw);max-width:none;max-height:94vh;max-height:94dvh;overflow:hidden;background:linear-gradient(145deg,#172e3a,#0c1620 64%);color:var(--txt);border:1px solid #667e85;border-radius:20px;box-shadow:0 28px 94px #000a;font:16px/1.4 system-ui,sans-serif;color-scheme:dark;text-align:left}\ndialog[open]{display:flex;flex-direction:column}\ndialog::backdrop{background:#040b13d9;backdrop-filter:blur(5px)}\nheader,.row,.vistas,nav,.pills,.insp{display:flex;align-items:center;gap:8px}\nheader,.row{justify-content:space-between}\nheader{padding:13px 20px;background:linear-gradient(125deg,#1e3947,#172732);border-bottom:1px solid var(--edge)}\nheader b,header span{display:block}header b{font:600 22px Georgia,serif}header span,.label{color:var(--oro);text-transform:uppercase;font-weight:750;font-size:12px;letter-spacing:1.4px}\nmain{overflow:auto;overscroll-behavior:contain;padding:14px 20px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin}\nnav{margin:0 0 15px;border-bottom:1px solid var(--edge);padding-bottom:11px}\nbutton,summary{font:600 15px/1.35 system-ui,sans-serif;cursor:pointer;color:inherit;min-height:44px;padding:10px 13px;touch-action:manipulation}\nbutton{border:1px solid #536d7c;box-shadow:0 3px #081521;background:linear-gradient(#2c4657,#1d3444);border-radius:11px;text-align:center;overflow-wrap:anywhere}\nbutton:focus-visible,summary:focus-visible{outline:3px solid var(--oro);outline-offset:2px}\nbutton:not(:disabled):hover{border-color:var(--oro);filter:brightness(1.08)}\nbutton:not(:disabled):active{transform:translateY(2px);box-shadow:none}\nbutton:disabled{opacity:.46;cursor:default}nav button,.pills button{flex:1;padding:7px;font-size:14px}\nnav button,.alt{background:transparent;box-shadow:none}\n.ativo{background:#0c1924;border-color:var(--oro);color:var(--oro);box-shadow:inset 0 -3px var(--oro)}\n.prim,.sec{width:100%;margin:6px 0}.prim{background:var(--oro);color:#12202b;border-color:#fffc;box-shadow:0 3px #08131d;font-weight:800}\nh2{font:600 clamp(22px,4.3vw,29px)/1.12 Georgia,serif;margin:7px 0 13px;text-wrap:balance}\nh3{font-size:16px;margin:15px 0 7px}.mi{color:var(--mut);font-size:14px}p{margin:8px 0 12px;overflow-wrap:anywhere}\n.paper,.aviso,.nota{border-left:3px solid var(--oro);background:#fff1;padding:12px 14px;border-radius:0 10px 10px 0;margin-bottom:12px}\n.aviso{background:#12272a;color:#c5f5e7;border-color:#81d5b8;font-size:14px}\n.nota p{margin-bottom:0}.row{margin:10px 0}.stack{display:grid;gap:8px;flex:1}.stack button:not(.prim){text-align:left}.pills{flex-wrap:wrap;margin:12px 0}.pills button{flex:1 0 auto}\ndetails{margin:9px 0;border-bottom:1px solid var(--edge)}summary{padding-left:0}\n.vistas{justify-content:center;gap:0;isolation:isolate}.flecha{min-width:44px;font:28px/1 Georgia,serif;padding:7px;z-index:2}\n.scene{--tam:150px;--z:75px;width:202px;height:220px;display:grid;place-items:center;perspective:660px;touch-action:pan-y;user-select:none;position:relative}\n.obj{width:var(--tam);height:var(--tam);position:relative;transform-style:preserve-3d;transform:rotateY(var(--graus));}\n.lado{position:absolute;inset:0;transform:rotateY(var(--ang)) translateZ(var(--z));backface-visibility:hidden;background:linear-gradient(140deg,#425969,#0e2131);border:1px solid #9fb5b9;border-radius:9px;box-shadow:inset 0 0 26px #0004;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}\n.l0{--ang:0deg}.l1{--ang:90deg}.l2{--ang:180deg}.l3{--ang:270deg}\n.lado small{font:11px ui-monospace,monospace;letter-spacing:2px;color:#f4e7c7}\n.lado b{font:600 14px Georgia,serif}.plano .lado{display:none;transform:none}.plano .lado.atual{display:flex}\n.arte{width:97px;height:75px;position:relative;border:3px solid #0f1d26;box-shadow:0 5px 8px #0006,inset 0 0 8px #0008;background:#123144}\n.arte i{display:block;position:absolute}\n.costa{background:linear-gradient(140deg,#a6c1cb,#345a70 60%,#192d3c);border:5px ridge #b68a59}\n.costa i:nth-child(1){width:4px;left:47%;inset-block:0;background:#c29268;z-index:1}\n.costa i:nth-child(2){height:4px;top:39%;inset-inline:0;background:#c29268;z-index:1}\n.costa i:nth-child(3){border-radius:100% 100% 8% 8%;bottom:0;left:23%;width:20px;height:32px;background:#1d3138;box-shadow:0 -13px 0 -3px #1d3138}\n.costa i:nth-child(4){width:50%;height:100%;right:0;background:linear-gradient(108deg,transparent 27%,#fff4 30%,transparent 52%)}\n.costa.a1 i:nth-child(3){left:50%}.costa.a2 i:nth-child(3){opacity:0}.costa.a3 i:nth-child(3){left:38%}\n.banco{border-radius:11px;background:repeating-linear-gradient(30deg,#88785b,#88785b 1px,#726348 2px,#726348 4px);border-color:#ceb589}\n.banco i:nth-child(1){inset:10px -3px auto;height:5px;background:repeating-linear-gradient(90deg,#564c43 0 2px,#e4cf9e 2px 4px)}\n.banco i:nth-child(2){left:29px;top:23px;background:#e8e4cc;width:45px;height:30px;transform:rotate(-4deg);border:1px solid #dec7a1}\n.banco i:nth-child(3){top:4px;left:14px;height:33px;width:9px;background:#cf6254;border:1px solid #ffb497;border-radius:3px;transform:rotate(15deg)}\n.banco i:nth-child(4){background:repeating-linear-gradient(90deg,#121c26 0 2px,transparent 2px 3px);left:35px;top:31px;width:31px;height:14px}\n.banco.a1 i:nth-child(3){transform:rotate(-35deg)}.banco.a2 i:nth-child(2){background:#b7c5bf}.banco.a3 i:nth-child(3){left:69px;background:#c67536}\n.eco{border-color:#92bfdc;border-radius:4px 4px 13px 4px;background:repeating-linear-gradient(90deg,#164768 0 8px,#338194 8px 9px)}\n.eco i:nth-child(1){left:32px;top:12px;width:25px;height:26px;background:#07151e;border:3px inset #4b585d;box-shadow:0 1px 4px #000}\n.eco i:nth-child(2){left:8px;right:8px;bottom:0;height:14px;background:repeating-linear-gradient(90deg,#ecb964 0 5px,#113049 5px 9px)}\n.eco i:nth-child(3){top:8px;left:8px;width:8px;height:8px;border-radius:50%;background:var(--oro);box-shadow:0 0 7px var(--oro)}\n.eco.a2 i:nth-child(4),.eco.a3 i:nth-child(4){bottom:10px;left:14px;width:13px;height:7px;border:2px solid #e1ebff;border-bottom:none}\n@media(max-width:560px){main{padding:10px 14px 20px}header{padding:9px 14px}header b{font-size:19px}.insp{flex-direction:column;gap:0}.scene{height:179px;--tam:139px;--z:69.5px}.insp .stack{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}.insp .stack p{width:100%;margin:1px 0}.insp .alt{order:1}nav{margin-bottom:10px}.pills button{font-size:13px}.insp .label{order:0}.insp p{order:2}.insp .prim{order:3}.mi{margin:6px 0}.paper{padding:10px}}\n@media(max-height:460px){header{padding:4px 14px}header span{display:none}main{padding-block:6px}}\n\n.bancada{border:1px solid #607582;border-radius:14px;background:#152733;padding:14px 12px;margin-bottom:14px}\n.bancada .mesa{display:flex;align-items:center;gap:18px;justify-content:center;perspective:420px;margin-top:10px}\n.mesa .arte{flex:none;transform:rotateY(16deg) rotateX(8deg);box-shadow:4px 4px #06121a,6px 10px 12px #0005}\n.mesa .vista1{transform:rotateY(-15deg) rotateX(4deg)}\n.mesa .vista2{transform:rotateY(-26deg) rotateX(-3deg)}\n.mesa .banco.a2 i:nth-child(3){left:57px;transform:rotate(-18deg)}\n.bancada .pills{margin-bottom:0}\n.convites{background:linear-gradient(150deg,#483b31,#8f714e);border:2px solid #b1926e;border-radius:7px}\n.convites i{width:72px;height:29px;left:9px;top:22px;background:repeating-linear-gradient(90deg,#e6cca0 0 22px,#876641 22px 23px);border:2px solid #ffe5af;border-radius:3px;box-shadow:0 3px 4px #0006;transform:rotate(10deg)}\n.convites i:nth-child(2){transform:translateY(-8px) rotate(-12deg)}\n.convites i:nth-child(3){transform:translateY(9px) rotate(6deg)}\n.convites i:nth-child(4){width:16px;height:16px;top:30px;left:38px;background:radial-gradient(#cc7553,#993729);border-radius:50%;border:2px solid #c35c3e}\n.convites.a1 i:nth-child(3){transform:rotate(-28deg)}.convites.a2 i:nth-child(3){transform:rotate(0deg) translateY(16px)}.convites.a3 i:nth-child(2){transform:translateY(-18px)}\n.bancada{padding:0 13px}.bancada[open]{padding-bottom:10px}.bancada[open] .label{display:none}\n.pills button{white-space:normal;max-width:100%;overflow-wrap:anywhere}\n.stack,.insp,.insp .stack,.vistas{min-width:0}.stack{grid-template-columns:minmax(0,1fr)}\n.stack .prim{margin-block:3px}.pills.fontes{gap:6px}\n.papel{border:none;margin:3px 0}.papel summary{color:var(--mut);font-size:14px}\ndialog{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);max-height:min(95dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px))}\n@media(max-width:560px){\n .pills{margin-block:7px}.insp .pills{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}.insp{gap:0}\n .insp .stack{width:100%}.scene{width:min(196px,54vw);height:165px;--tam:129px;--z:64.5px}\n .lado{gap:6px}.label{letter-spacing:1px;font-size:11px}\n .row{margin:7px 0}p{margin:5px 0 8px}.paper,.aviso,.nota{margin-bottom:8px}\n h3{margin:8px 0 6px}h2{font-size:22px;margin:6px 0 9px}nav{padding-bottom:7px;margin-bottom:9px}\n main{padding:10px 12px 14px}header{padding:7px 14px}\n .bancada .mesa{gap:9px;font-size:14px}.bancada .mesa strong{overflow-wrap:anywhere}\n}\n@media(max-height:480px) and (min-width:561px){\n header{padding:4px 16px}header span{display:none}main{padding-top:6px}nav{margin-bottom:6px;padding-bottom:4px}.scene{height:161px;--tam:130px;--z:65px}\n}\nsummary{list-style:none}summary::-webkit-details-marker{display:none}\nsummary:before{content:'›';display:inline-block;width:17px;color:var(--oro);font:bold 20px/1 Georgia}\ndetails[open]>summary:before{transform:rotate(90deg);transform-origin:28% 53%}\n@media(max-height:510px) and (min-width:700px){\n dialog{width:min(95vw,910px)}\n main[data-tela=inicio]{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:5px 19px;align-items:start;padding:7px 15px}\n main[data-tela=inicio] nav{grid-row:1;grid-column:1;margin:0}\n main[data-tela=inicio] .label,main[data-tela=inicio] h2,main[data-tela=inicio] .paper,main[data-tela=inicio] .papel{grid-column:1;margin:1px 0}\n main[data-tela=inicio] h2{font-size:21px}\n main[data-tela=inicio] .paper{padding:7px 10px;font-size:14px}\n main[data-tela=inicio] .row{grid-area:1/2;margin:0;align-self:center}\n main[data-tela=inicio] .insp{display:grid;grid-template-columns:1fr 1fr;grid-area:2/2/6/3;gap:6px}\n main[data-tela=inicio] .insp .vistas{grid-column:1;gap:0}\n main[data-tela=inicio] .scene{width:127px;--tam:104px;--z:52px;height:132px}\n main[data-tela=inicio] .lado{gap:2px}.lado .arte{transform:scale(.88)}\n main[data-tela=inicio] .flecha{min-width:34px;padding:2px}\n main[data-tela=inicio] .insp .stack{gap:4px}\n main[data-tela=inicio] .insp .stack p{margin:0;font-size:13px}\n main[data-tela=inicio] .insp .stack button{font-size:13px;padding:4px;margin:0}\n main[data-tela=inicio] .insp .label{display:none}\n main[data-tela=inicio] .insp .pills{grid-column:1/-1;gap:4px;margin:2px 0}\n main[data-tela=inicio] .insp .pills button{font-size:12px;padding:4px}\n}\n@media(max-width:360px), (max-height:690px) and (max-width:560px){\n header{padding:4px 10px}header span{display:none}header b{font-size:18px}\n main{padding:6px 10px 10px;font-size:14px}h2{font-size:19px;margin:6px 0}\n button{font-size:14px;padding:6px 8px}\n .paper,.aviso,.nota{padding:6px 8px}\n .row,.pills{margin:4px 0}.insp .stack p{font-size:13px}\n .scene{height:127px;--tam:102px;--z:51px}.lado{gap:1px}.lado .arte{transform:scale(.9)}\n main[data-tela=inicio] .insp .pills{display:flex;gap:4px}\n main[data-tela=inicio] .insp .pills button{padding:4px 3px;font-size:12px}\n}\n\ntextarea,select{font:inherit;color:var(--txt);background:#0b1720;border:1px solid var(--edge);border-radius:9px;padding:10px;min-height:44px}\ntextarea{display:block;width:100%;margin:5px 0 10px;resize:vertical}\nselect{min-width:72px}\n.opinar label:not(.mi){display:flex;align-items:center;gap:8px;justify-content:space-between;margin:5px 0}\n.curso{margin:12px 0;color:var(--mut);font-size:14px}\n.curso strong,.pericia button,.preguntas b,.perguntas b{color:var(--oro)}\n.faixa{display:flex;gap:4px;margin-top:7px}\n.faixa i{flex:1;height:6px;border-radius:3px;background:#445663}\n.faixa .sim{background:var(--oro)}\n.faixa .talvez{background:#a4b5c1}\n.retorno{margin:12px 0;padding:12px 16px;border:1px solid #70bea7;border-radius:10px;color:#d4ffed;background:#17413870}\n.anotar,.voz,.oficio{margin:1px 0;border-color:#344e5d}\n.anotar summary,.voz summary,.oficio summary{font-size:14px;color:var(--mut)}\n.oficio summary{color:var(--oro)}.pills .mi{font-size:13px}\n.perguntas b{margin-right:6px;font:600 14px system-ui}\n.papel summary,.anotar summary,.voz summary,.oficio summary,button,summary{min-height:44px}\n@media(max-height:470px) and (min-width:600px){\n dialog{width:min(820px,98vw)}\n main[data-tela=inicio]{display:grid;grid-template-columns:40% minmax(0,1fr);column-gap:14px;align-content:start}\n main[data-tela=inicio] nav{grid-column:1/-1;grid-row:1;margin:0 0 4px;padding:0}\n main[data-tela=inicio]>.label{grid-column:1;grid-row:2}\n main[data-tela=inicio]>h2{grid-column:1;grid-row:3;font-size:19px}\n main[data-tela=inicio]>.paper{grid-column:1;grid-row:4;font-size:14px}\n main[data-tela=inicio]>.row{grid-column:2;grid-row:2;margin:0}\n main[data-tela=inicio]>.insp{grid-column:2;grid-row:3/7;display:grid;grid-template-columns:minmax(150px,1fr) 1fr;gap:4px}\n main[data-tela=inicio]>.insp .pills{grid-column:1/-1;gap:4px;margin:2px 0}\n main[data-tela=inicio]>.insp .pills button{padding:4px;font-size:12px}\n main[data-tela=inicio]>.insp .scene{height:123px;--tam:96px;--z:48px}\n main[data-tela=inicio]>.insp .arte{transform:scale(.78)}\n main[data-tela=inicio]>.insp .stack p{margin:0;font-size:13px}\n main[data-tela=inicio]>.insp .stack .label{display:none}\n main[data-tela=inicio]>.insp .stack button{margin:0;padding:4px;font-size:13px}\n main[data-tela=inicio] .lado{gap:1px}main[data-tela=inicio] .flecha{padding:1px}\n main[data-tela=inicio]>.papel{grid-column:1;grid-row:5}\n main[data-tela=inicio]>.anotar{grid-column:1;grid-row:6}\n}\n.preparar{display:flex;align-items:start;justify-content:space-between;gap:8px}\n.preparar>details{min-width:0;flex:1;border-bottom:0}\n.preparar>button{max-width:49%;margin:0}\n.preparar:has(>p),.preparar:has(details[open]){display:block}\n.preparar:has(>p)>button,.preparar:has(details[open])>button{max-width:100%}\n.opinar label:has(select[data-nota=valor]){display:block}\nselect[data-nota=valor]{display:block;width:100%;max-width:100%;margin-top:8px}\n.lado-ata,.lado-controle{min-width:0}\nmain[data-tela=fim] .lado-controle .mi{margin-block:6px}\nmain[data-tela=fim] .lado-controle button{margin:4px 0}\n@media(min-width:850px) and (min-height:490px), (min-width:700px) and (max-height:490px){\n dialog:has(main[data-tela=ata]),dialog:has(main[data-tela=fim]){width:min(920px,96vw)}\n main[data-tela=ata],main[data-tela=fim]{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}\n main:is([data-tela=ata],[data-tela=fim])>:is(nav,h2,.aviso){grid-column:1/-1}\n}\n@media(min-width:700px) and (max-height:490px){\n main:is([data-tela=ata],[data-tela=fim]){font-size:14px;padding-block:4px}\n main:is([data-tela=ata],[data-tela=fim]) h2{font-size:19px;margin:3px 0}\n main:is([data-tela=ata],[data-tela=fim]) :is(button,summary){font-size:13px;padding:4px 8px}\n main:is([data-tela=ata],[data-tela=fim]) :is(details,.pills,h3,.mi,.paper,.retorno){margin-block:3px}\n main[data-tela=inicio]>.vias{grid-column:2;grid-row:5;gap:4px;margin:0}\n main[data-tela=inicio]>.vias button{padding-inline:4px;font-size:12px}\n main[data-tela=inicio]>.insp{grid-area:3/2/5/3}\n main[data-tela=inicio]>.preparar{grid-column:2;grid-row:6}\n main[data-tela=inicio]>.papel{grid-row:5/7;align-self:center}\n main[data-tela=inicio]>.row{grid-column:2;grid-row:1}\n main[data-tela=inicio]>nav{grid-column:1;grid-row:1}\n main[data-tela=inicio]>.insp{grid-row:2/5}\n main[data-tela=inicio]>.insp .flecha{min-width:44px}\n main[data-tela=inicio]>.insp .scene{min-width:100px;width:108px}\n}\n@media(max-width:560px) and (min-width:361px) and (max-height:880px){\n main[data-tela=inicio] .scene{height:147px;--tam:121px;--z:60.5px}\n main[data-tela=inicio] .lado{gap:3px}\n main[data-tela=inicio] .paper{padding:8px 10px;font-size:15px}\n main[data-tela=inicio] .row{margin:3px 0}\n}\n@media(max-width:360px){\n main[data-tela=inicio] .vias{display:grid;grid-template-columns:1fr 1fr;gap:5px}\n .preparar>button{padding-inline:4px;font-size:13px}\n}\n\n.voz{border-left:3px solid #71c9b7;padding-left:10px}\n.voz summary{color:#a9e1d5}\n.voz .paper{border-color:#71c9b7;margin:4px 0;padding:8px 10px}\n.pills.fontes button,.oficio button{white-space:normal;min-width:0}\n.voz,.oficio{overflow-wrap:anywhere;min-width:0}\nmain[data-tela=inicio]>.voz{margin:4px 0}\nmain[data-tela=inicio]>.voz>summary{min-height:40px;padding:9px 0}\nmain[data-tela=limite] .stack button{width:100%;font-size:14px}\n@media(min-width:770px){\n  dialog:has(main[data-tela=limite]){width:min(920px,96vw)}\n  main[data-tela=limite]{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}\n  main[data-tela=limite] nav,main[data-tela=limite] h2{grid-column:1/-1}\n}\n@media(min-width:650px) and (max-height:530px){\n main[data-tela=inicio]>.voz{grid-column:1;grid-row:5}\n main[data-tela=inicio]>.papel{grid-column:1;grid-row:6}\n}\n.fala{color:#dcf7f1;padding:7px 12px;font:italic 16px/1.35 Georgia,serif;background:#162f36;border-left:3px solid #71c9b7}\n.fala strong{font:600 14px/1.4 system-ui,sans-serif;color:#a9e1d5}.fala small{display:block;color:#b6ced1;font:13px/1.4 system-ui,sans-serif;margin-top:5px}\nmain[data-tela=limite] .pills{margin:3px 0}\nmain[data-tela=limite] .pills button{min-width:0;flex:1 1 120px}\nmain[data-tela=limite] .lado-controle h3{margin:9px 0 6px}\nmain[data-tela=limite] .stack{gap:6px}\nmain[data-tela=limite] .stack button{padding:8px 10px}\n.leitura,.primeira{min-width:0}\n@media(min-width:780px){\n dialog:has(main[data-tela=leitura]){width:min(920px,96vw)}\n main[data-tela=leitura]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:start}\n main[data-tela=leitura]>:is(nav,h2,.label,.aviso){grid-column:1/-1}\n main[data-tela=leitura]>.primeira{grid-column:2;grid-row:4/8}\n main[data-tela=leitura]:has(.aviso)>.primeira{grid-row:5/9}\n main[data-tela=leitura]>.paper,main[data-tela=leitura]>.leitura{grid-column:1}\n main[data-tela=leitura] .primeira h3{margin-top:4px}\n main[data-tela=leitura]>.paper{margin-top:0}\n dialog:has(main[data-tela=inicio] .voz[open]){width:min(940px,96vw)}\n main[data-tela=inicio]:has(.voz[open]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}\n main[data-tela=inicio]:has(.voz[open])>nav{grid-column:1/-1;grid-row:1}\n main[data-tela=inicio]:has(.voz[open])>:is(.voz,.paper,.label,h2,details){grid-column:1}\n main[data-tela=inicio]:has(.voz[open])>.row{grid-area:2/2}\n main[data-tela=inicio]:has(.voz[open])>.insp{grid-area:3/2/5/3}\n main[data-tela=inicio]:has(.voz[open])>.vias{grid-area:5/2}\n main[data-tela=inicio]:has(.voz[open])>.papel{grid-column:1;grid-row:auto}\n main[data-tela=inicio]:has(.voz[open])>.preparar{grid-area:6/2}\n main[data-tela=inicio]:has(.voz[open])>.voz{grid-row:5/7}\n}\n@media(min-width:780px){\n main[data-tela=leitura]>.aviso{grid-column:1;margin:0 0 8px;padding:8px 10px}\n main[data-tela=leitura]:has(.aviso)>.primeira{grid-row:4/8}\n main[data-tela=leitura] .nota{margin:0 0 8px;padding:9px 12px}\n main[data-tela=inicio]:has(.voz[open]) .scene{width:142px;height:165px;--tam:120px;--z:60px}\n main[data-tela=inicio]:has(.voz[open]) .insp .stack{gap:3px}\n main[data-tela=inicio]:has(.voz[open]) .insp p{font-size:14px;margin:2px 0}\n main[data-tela=inicio]:has(.voz[open]) .voz .paper{font-size:15px}\n}\n";
-  w.MosaicoCaso=Object.freeze({iniciar,abrir,fecharPartida,resumo,fechar:sair});
+  w.MosaicoCaso=Object.freeze({iniciar,abrir,abrirBalanco,fecharPartida,resumo,fechar:sair});
 })(window);

@@ -14,6 +14,7 @@ const w={},doc=src.replace('w.MosaicoCaso=Object.freeze({',`w.MosaicoCaso=Object
 vm.runInNewContext(doc,{window:w,clearInterval});
 const m=w.MosaicoCaso,resultado=[];
 for(const [modo,conf] of Object.entries(livro.modos))for(let papel=0;papel<5;papel++){
+ const series=[];
  let total=0,componentes=[0,0,0,0,0],indices=[0,0,0,0],pior=5,pares=0;
  for(let p=0;p<10;p++){
   const nome=modo+'-'+papel+'-'+p;
@@ -46,8 +47,8 @@ for(const [modo,conf] of Object.entries(livro.modos))for(let papel=0;papel<5;pap
    const notas=[agir+principal+limite+par+rec,inicio+agir+limite+rec+par,nova+agir+Number(x.origens.length>=2)+rec+nova*par,inicio+agir+nova+par+rec];
    indices=indices.map((v,i)=>v+notas[i]);
   }
-  pior=Math.min(pior,pontos/15);assert.equal(vistas.size,15);
+  series.push(pontos/15);pior=Math.min(pior,pontos/15);assert.equal(vistas.size,15);
  }
- resultado.push({modo,papel:m.funcoes[papel],total,pares,componentes:componentes.map(x=>x/total),c1:componentes.reduce((s,x)=>s+x)/total,pior,indices:indices.map(x=>x/total)});
+ resultado.push({modo,papel:m.funcoes[papel],total,pares,componentes:componentes.map(x=>x/total),c1:componentes.reduce((s,x)=>s+x)/total,pior,series,indices:indices.map(x=>x/total)});
 }
 console.log(JSON.stringify(resultado,null,2));
