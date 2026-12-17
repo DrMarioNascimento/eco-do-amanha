@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script src="../investigar.js?v=20261217"></script>
+<style>
+.acervo-eco{padding:12px;border-radius:14px;border:1px solid #427483;background:#071823;margin:8px 0 14px;color:#def5ff;font:15px/1.5 var(--sans);overflow-wrap:anywhere}
+.acervo-eco summary{cursor:pointer;min-height:44px;align-content:center;color:#91e6ea;font-weight:700}
+.acervo-eco small{display:block;color:#b4ccd2;font:12px/1.5 var(--termfont)}
+.origem-eco{border-top:1px solid #34525e;padding:6px 0}
+.acervo-eco p{margin:8px 0;font-size:15px;line-height:1.5}
+.acervo-eco .voto{width:100%;min-height:44px;margin-bottom:8px}
+.acervo-eco button[disabled]{opacity:.6}
+.eco-escolha{display:block;color:#d1e8ed;font:600 16px/1.45 var(--sans);margin:14px 0}
+.eco-escolha select,.eco-escolha input{display:block;width:100%;max-width:100%;min-height:46px;color:#f5e5bc;background:#0c222f;border:1px solid #466672;font:16px var(--sans);padding:8px;margin:8px 0;border-radius:9px}
+.eco-escolha select{white-space:normal;text-overflow:ellipsis}
+.eco-resposta{width:100%;white-space:normal;padding:12px;margin:6px 0;min-height:44px;text-align:left;line-height:1.4;font-size:15px;display:block;background:#0b1a23;border:1px solid #547178;color:#cbe9ec;border-radius:10px}
+.eco-resposta[aria-pressed=true]{border-color:var(--gold);color:#ffe9aa;background:#281f11}
+.eco-escolha:focus-within{color:#ffe5a9}
+</style>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <meta name="theme-color" content="#050b12" />
@@ -1210,15 +1226,15 @@ body.in-ar .tela-ra.com3d{background:transparent}
     <li><strong>Conheça a torre</strong><p>A aba RA guarda as peças do caso. A primeira é a planta da torre, do subsolo à cobertura; a segunda, a maquete, que vai para a mesa em realidade aumentada. As duas ficam abertas o jogo todo.</p></li>
     <li><strong>Comunique-se</strong><p>No Grupo estão todos os presentes, cada um só pelo final do número. Em Privadas, escreva só para quem quiser questionar. Toque num número para salvá-lo com um nome: o nome é o seu palpite e só você vê.</p></li>
     <li><strong>A sua fala</strong><p>Quando a história chega numa fala do seu personagem, ela aparece num cartão dourado: toque em “Dizer” para que ela entre no Grupo. Ninguém fala por você.</p></li>
-    <li><strong>Envie com cuidado</strong><p>Cada capítulo dá <b>3 envios</b> (✉ no alto). Cada mensagem ou anexo que você manda gasta 1. Mande pelo menos 1 por capítulo. Há envios extras escondidos nas peças. As suas falas da história não gastam envio.</p></li>
+    <li><strong>Envie com cuidado</strong><p>Cada capítulo dá <b>3 envios</b> (✉ no alto). Cada mensagem ou anexo que você manda gasta 1. Você decide se quer compartilhar. Há envios extras escondidos nas peças. As suas falas da história não gastam envio.</p></li>
     <li><strong>Desconfie</strong><p>Na aba Nota, marque de 1 a 3 a sua suspeita sobre cada número e anote o porquê. Toque e segure uma fala para marcá-la. No fim do capítulo, o caderno vira a aposta.</p></li>
     <li><strong>Sua ficha</strong><p>O ícone no alto, à direita, é o seu personagem: quem você é, por que está ali, o que só você sabe e o que você vê do seu posto.</p></li>
   </ol>
   <section class="how-box"><h2>Primeiro, o prólogo.</h2><p>O prólogo apresenta a torre, a noite e a tela do jogo. Nele não há tempo, mandar mensagem é livre e nada conta pontos.</p></section>
   <section class="how-box"><h2>O tempo é do capítulo.</h2><p>A barra ⏱ no alto é o tempo do capítulo. Quando ela acaba, o capítulo fecha, mesmo que você não tenha terminado.</p></section>
-  <section class="how-box"><h2>O fim de cada capítulo.</h2><p>Um minuto de debate em voz alta; depois, uma pergunta principal e duas secundárias (cada secundária vale metade). Você diz o quanto tem certeza: <b>com certeza</b>, <b>sem certeza</b> ou <b>não sei</b>. Em seguida, se quiser, aposta em quem é o impostor.</p></section>
+  <section class="how-box"><h2>O fim de cada capítulo.</h2><p>Você tem um minuto para conferir as fontes e debater, se quiser. Depois vêm a pergunta principal e as secundárias. Cada secundária vale metade. Você diz o quanto tem certeza: <b>com certeza</b>, <b>sem certeza</b> ou <b>não sei</b>. Em seguida, se quiser, aposta em quem é o impostor.</p></section>
   <section class="how-box"><h2>Os pontos ficam escondidos.</h2><p><b>Com certeza:</b> +4 se acertar, −4 se errar. <b>Sem certeza:</b> +2 ou −1. <b>Não sei:</b> 0. No fim, “quem é o impostor?” vale três vezes.</p></section>
-  <section class="how-box destaque"><h2>A pergunta final.</h2><p>Quem instalou a peça? Pode ser qualquer personagem, menos o seu, e muda a cada partida. E quem ajudou, mesmo sem saber? Dizer “não sei” nunca tira ponto.</p></section>
+  <section class="how-box destaque"><h2>A pergunta final.</h2><p>Na aba Nota, confira os registros e abra o Caderno de provas. Na ata, confronte a etiqueta, a sessão, o intervalo e uma explicação rival. Uma aposta não substitui esse vínculo. Dizer “não sei” nunca tira ponto. No solo, reabra o mesmo caso ou investigue outra ocorrência.</p></section>
   <p class="credito-ra" style="font-size:11px;line-height:1.5;color:#8fa9b8;margin:10px 2px">A maquete em realidade aumentada no iPhone usa o 8th Wall Engine (© 2026 Niantic Spatial, Inc.), sob a <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener" style="color:#a6eef5">XR Engine License</a>. Este jogo não é afiliado nem endossado pela Niantic Spatial.</p>
   <button type="button" id="comoJogarOk">Entendi</button>
 </dialog>
@@ -1244,7 +1260,7 @@ body.in-ar .tela-ra.com3d{background:transparent}
 <div class="veu" id="veu" hidden><div class="folha" id="folha"></div></div>
 
 <script src="dados.js?v=20261011a"></script>
-<script src="partida.js?v=20261011a"></script>
+<script src="partida.js?v=20261217"></script>
 <script>
 (function(){
 'use strict';
@@ -1264,20 +1280,21 @@ var $ = function (s) { return document.querySelector(s); };
 var VP = window.VCPartida, D = VP.D, E = D.elenco;
 var SIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg>';
 var Q = new URLSearchParams(location.search);
-var TESTE = Q.get('teste') === '1';
-var VELOZ = Math.max(1, +Q.get('veloz') || (TESTE ? 12 : 1));
+var TESTE = Q.get('teste') === '1' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+var VELOZ = TESTE ? Math.max(1, +Q.get('veloz') || 12) : 1;
 var SALA = (Q.get('sala') || '').toUpperCase(), GRUPO = Q.get('grupo') === '1' || !!SALA;
 var MPCFG = null;
 if (SALA && Q.get('mp') === '1') { try { MPCFG = JSON.parse(sessionStorage.getItem('vci:mp:' + SALA) || 'null'); } catch (e) {} }
 var MP = !!(MPCFG && MPCFG.partida && MPCFG.papel);
-var PARTIDA = MP ? MPCFG.partida : (Q.get('partida') || (function () { try { var k = 'vci:partida', v = sessionStorage.getItem(k); if (!v) { v = 'P-' + Date.now().toString(36).toUpperCase(); sessionStorage.setItem(k, v); } return v; } catch (e) { return 'P-DEMO'; } })());
-var HUMANOS = MP ? MPCFG.humanos : Math.max(1, Math.min(12, +Q.get('humanos') || 1));
-var P = VP.montar(PARTIDA, { humanos: HUMANOS, impostor: MP ? null : Q.get('impostor') });
+var PARTIDA = MP ? MPCFG.partida : (/^[a-z0-9_-]{1,64}$/i.test(Q.get('partida') || '') && Q.get('partida') || (function () { try { var k = 'vci:partida', v = sessionStorage.getItem(k); if (!v) { v = 'P-' + Date.now().toString(36).toUpperCase(); sessionStorage.setItem(k, v); } return v; } catch (e) { return 'P-DEMO'; } })());
+var HUMANOS = MP ? MPCFG.humanos : TESTE ? Math.max(1, Math.min(12, +Q.get('humanos') || 1)) : 1;
+var P = VP.montar(PARTIDA, { humanos: HUMANOS, impostor: TESTE && !MP && VP.TODOS.indexOf(Q.get('impostor')) >= 0 ? Q.get('impostor') : null, perspectiva: !MP && !GRUPO });
 var IMP = P.I, AJ = P.A, FC = P.F;
-var EU_PAPEL = MP ? MPCFG.papel : (P.humanos.indexOf(Q.get('papel')) >= 0 ? Q.get('papel') : P.humanos[0]);
+var EU_PAPEL = MP ? MPCFG.papel : (TESTE && P.humanos.indexOf(Q.get('papel')) >= 0 ? Q.get('papel') : P.humanos[0]);
 var HUM = {}; (MP ? MPCFG.hum : (TESTE && Q.get('humsim') === '1' ? P.humanos : [EU_PAPEL])).forEach(function (c) { HUM[c] = true; });  /* humsim: só no teste, simula os outros humanos da mesa (que não mandam nada) */
 var CTX = { eu: EU_PAPEL };
 var PRESENTES = P.elenco;
+if (!GRUPO || MP) window.MosaicoCaso?.iniciar({modo:'impostor',id:PARTIDA,variante:P.I,pessoa:EU_PAPEL,rodada:PARTIDA,peso:P.peso,atraso:P.atraso,maquete:function(){abrirMaquete()},liberada:function(){return !!(PECAS||[]).find(p=>p.id==='maquete'&&p.aberta)},capitulo:function(){return capitulo||0;}});
 /* Bem-vindo / Bem-vinda: a forma do seu personagem vem da sua escolha (no grupo, da tela da
    sala; no solo, da capa); a dos outros, a mesma em todos os aparelhos (sorteio pela semente,
    ou a escolha de cada humano da mesa). Fixada uma vez, antes de qualquer texto da história. */
@@ -1286,7 +1303,7 @@ function fixarFormas(forma) {
   if (fixarFormas.feito) return; fixarFormas.feito = true;
   if (MP && MPCFG.formas) Object.keys(MPCFG.formas).forEach(function (c) { var q = MPCFG.formas[c]; if (P.formas[c] && (q === 'f' || q === 'm')) P.formas[c] = q; });
   if (forma === 'f' || forma === 'm') P.formas[EU_PAPEL] = forma;
-  CTX.formas = P.formas; VP.fixarFormas(P); FALAS = VP.falas(P);
+  CTX.formas = P.formas; VP.fixarFormas(P); FALAS = VP.falas(P); EXCL = VP.exclusoes(P, CTX);
 }
 /* no grupo a escolha veio da sala; no teste, de ?forma= (sem ela, sorteio); no solo, da capa */
 if (MP || GRUPO || TESTE) fixarFormas(TESTE ? Q.get('forma') : null);
@@ -1365,7 +1382,7 @@ function alternarMarca(id) {
   }
   pintarGrupo(); if (abertaPriv) pintarConv(); if (aba === 'suspeitos') pintarSusp();
 }
-function listaMarcas(c, comBotao) { return marcasDoCap(c).map(function (x) { return '<div class="marcada-item"><span>📌 <b>' + x.quem + '</b> ' + x.txt + '</span>' + (comBotao ? '<button type="button" data-desmarcar="' + x.id + '" aria-label="Desmarcar">✕</button>' : '') + '</div>'; }).join(''); }
+function listaMarcas(c, comBotao) { return marcasDoCap(c).map(function (x) { return '<div class="marcada-item"><span>📌 <b>' + seguroEco(x.quem) + '</b> ' + seguroEco(x.txt) + '</span>' + (comBotao ? '<button type="button" data-desmarcar="' + x.id + '" aria-label="Desmarcar">✕</button>' : '') + '</div>'; }).join(''); }
 (function () {
   document.head.insertAdjacentHTML('beforeend', '<style>[data-mid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sistema.marcada,.msg .bolha.marcada{outline:2px solid var(--gold);outline-offset:2px}.sistema.marcada::before,.msg .bolha.marcada::before{content:"📌";position:absolute;top:-10px;right:-6px;font-size:15px}.sistema{position:relative}.segurando{transform:scale(.97);transition:transform .45s}.marcadas{border:1px solid var(--gold);border-radius:10px;padding:8px 10px;margin:0 0 12px;background:#1a1609}.marcadas h3{margin:0 0 6px;font:600 13px var(--sans);color:var(--gold);letter-spacing:.04em}.marcadas p{margin:0;color:var(--muted);font-size:12.5px}.marcada-item{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:6px 0;border-top:1px solid #3a3320;font-size:13px;line-height:1.35}.marcada-item:first-of-type{border-top:0}.marcada-item button{flex:0 0 32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#0d1a24;color:var(--ink)}.guia-marca{animation:guiaMarca 1.2s ease-in-out infinite}@keyframes guiaMarca{50%{box-shadow:0 0 0 3px var(--gold)}}</style>');
   var t = null, alvo = null, segurou = false;
@@ -1447,7 +1464,7 @@ function irPara(a) {
 document.querySelectorAll('.orelha').forEach(function (o) { o.onclick = function () { if (o.classList.contains('muda')) return; irPara(o.dataset.aba); }; });
 
 /* ── Envios ── */
-var TXT_ENVIOS = 'Cada capítulo você tem 3 envios (o ✉ no alto). Cada mensagem ou anexo que você manda gasta 1. Mande pelo menos 1 por capítulo. Há envios extras escondidos nas peças: cada um achado vale +1. As suas falas da história (o cartão dourado) não gastam envio.';
+var TXT_ENVIOS = 'Cada capítulo você tem 3 envios (o ✉ no alto). Cada mensagem ou anexo que você manda gasta 1. Você decide se quer compartilhar. Há envios extras escondidos nas peças: cada um achado vale +1. As suas falas da história (o cartão dourado) não gastam envio.';
 var avisouLivre = false, enviosExtras = 0, enviosNoCap = 0, enviadosTotal = 0;
 function pintarEnvios() { $('#envios').textContent = envios; }
 function gastarEnvio() {
@@ -1504,6 +1521,140 @@ document.addEventListener('click', function (e) {
 });
 
 /* ── Nota (caderno) ── */
+/* O registro existe no caderno a partir do instante em que foi entregue,
+   ou quando a pessoa terminou a inspeção equivalente em 2D/3D. */
+var fontesEco = {}, leiturasEco = {}, ataEco = {}, consultasEco = 0;
+var FONTES_ATA = ['f3-5', 'f4-1', 'f7-1', 'f7-4'];
+var NOMES_ATA = {'f3-5':'Inspeção do cartucho','f4-1':'Áudio e armário de serviço','f7-1':'Livro da bancada','f7-4':'Atribuição e presença'};
+var resumoCaderno = null;
+function seguroEco(x) {
+  var el = document.createElement('span'); el.textContent = x == null ? '' : String(x); return el.innerHTML;
+}
+function mostrarOrigem(r) {
+  var org = r.fontes.filter(function (f) { return f !== 'narr' && f !== 'var'; }).map(function (f) {
+    var v = f.split(':').pop().split('|');
+    var k = v[0] in E && !presente(v[0]) && v[1] ? v[1] : v[0];
+    return E[k] ? nm(k) : k.replace(/-/g,' ');
+  });
+  return org.filter(function (f,i) { return org.indexOf(f) === i; }).join(' · ') || 'ata da sessão';
+}
+function incorporarEco(id, via) {
+  if (fontesEco[id]) return;
+  fontesEco[id] = { cap:capitulo, via:via };
+  if (aba === 'suspeitos' && !fimDeCapitulo) pintarSusp();
+}
+function dadosFonte(id) {
+  return VP.registros(P, +id[1], CTX).filter(function (r) {return r.id === id;})[0];
+}
+function quadroPostos() {
+  return P.livro.map(function (a) {
+    var c = a.pessoa;
+    return '<p><b>' + nm(c) + '</b> · ' + E[c].posto + ' · ' + E[c].t + ' s até o armário<br>' +
+      a.sessao + ' · ' + (a.inicio ? VP.hora(a.inicio) + ' a ' + VP.hora(a.fim) : 'presença contínua') + '</p>';
+  }).join('');
+}
+function conteudoFonte(id) {
+  if (id === 'f7-4') return quadroPostos();
+  if (id === 'f7-1') return '<p>' + VP.operacoes(P).split(' / ').join('<br>') + '</p>';
+  if (id === 'f4-1') return '<p>Chave retirada às 20h25min33s e devolvida às 20h28min47s. São 194 s entre esses pontos. Some a ida e a volta do posto. ' + dadosFonte(id).txt + '</p>';
+  var texto = '<p>' + dadosFonte(id).txt + '</p>';
+  if (/^f[45]-4$/.test(id)) texto += EXCL.filter(function (x) {return x.origem === id;}).map(function (x) { return '<p>' + x.txt + '</p>'; }).join('');
+  return texto;
+}
+function verFonte(id) {
+  leiturasEco[id] = true;
+  salvar();
+}
+function exibirFontes(lista) {
+  return lista.filter(function (id) { return fontesEco[id]; }).map(function (id) {
+    var r = dadosFonte(id);
+    return '<details class="origem-eco" data-lido="' + id + '"><summary>' + (NOMES_ATA[id] || 'Cap. ' + id[1] + ' · ' + r.eixo) +
+      ' <small>' + mostrarOrigem(r) + '</small></summary>' + conteudoFonte(id) + '<small>Via ' + fontesEco[id].via + ' · cap. ' + fontesEco[id].cap + '</small></details>';
+  }).join('');
+}
+document.addEventListener('toggle',function (ev) {
+  if (ev.target.open && ev.target.dataset && ev.target.dataset.lido) verFonte(ev.target.dataset.lido);
+},true);
+function painelNota() {
+  var bloco = $('#listaSusp'), ids = Object.keys(fontesEco).sort();
+  bloco.insertAdjacentHTML('afterbegin','<section class="acervo-eco">' +
+    (window.MosaicoCaso ? '<button class="voto" type="button" id="cadernoEco">Caderno de provas</button>' : '') +
+    '<details><summary>Registros recebidos · ' + ids.length + '</summary>' +
+    (ids.length ? exibirFontes(ids) : '<p>Os instrumentos aparecem aqui conforme chegam à mesa.</p>') +
+    '</details></section>');
+  if ($('#cadernoEco')) $('#cadernoEco').onclick = function () { window.MosaicoCaso.abrir(); };
+}
+function tituloCortica(k) {
+  if (k === 'intencao') return fontesEco['f8-6'] ? 'fala registrada' : 'a ouvir';
+  if (k === 'mecanismo') return fontesEco['f4-1'] ? 'gravação · chave' : 'áudio a buscar';
+  return ['f3-5','f7-1','f7-4'].filter(function (id) { return fontesEco[id]; }).length + ' de 3 fontes';
+}
+function infoCortica(k) {
+  if (k === 'intencao') return fontesEco['f8-6'] ? 'Há uma declaração registrada. Atribua essa intenção à pessoa que a declarou.' : 'A fala virá após a acusação. Deixe o motivo em aberto por enquanto.';
+  var ids = k === 'mecanismo' ? ['f4-1'] : ['f3-5','f7-1','f7-4'];
+  return ids.map(function (id) { return fontesEco[id] ? conteudoFonte(id) : 'Em aberto · ' + NOMES_ATA[id] + '.'; }).join(' ');
+}
+function opcoesAta(itens, escolhido) {
+  return '<option value="">Escolha</option>' + itens.map(function (x) {
+    return '<option value="' + x[0] + '"' + (escolhido === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+  }).join('');
+}
+function montarAta(depois) {
+  var sala = $('#fechoCorpo');
+  function botoes(v,escolha) {
+    return v.map(function (x) { return '<button class="eco-resposta" type="button" data-verifica="' + x[0] + '" aria-pressed="' + (x[0] === escolha) + '">' + x[1] + '</button>'; }).join('');
+  }
+  function pintar() {
+    var abertas = Array.from(sala.querySelectorAll('details[data-lido][open]'),function (d) {return d.dataset.lido;});
+    var faltam = FONTES_ATA.filter(function (k) {return !fontesEco[k];});
+    var posto = ataEco.posto, teste = posto && VP.CONTRA[posto], limite = 2 - consultasEco;
+    var ordem = VP.misturar(P.livro,VP.gerador(PARTIDA + '|ordemAta'));
+    var pecas = VP.misturar(P.livro,VP.gerador(PARTIDA + '|ordemPecas'));
+    var ensaio = teste ? VP.misturar([['a',teste[1]],['b',teste[2]]],VP.gerador(PARTIDA + '|replica|' + posto)) : [];
+    sala.innerHTML = '<p class="kicker">Ata · quadro de cortiça</p><h1 id="fechoTitulo">Qual elo resiste ao confronto?</h1>' +
+      '<p class="lede">Você pode revisar antes de assinar. Abra os registros de origens diferentes para ligar uma peça ao posto. Uma cor ou um cargo não bastam.</p>' +
+      '<div class="acervo-eco">' + exibirFontes(FONTES_ATA) +
+      (faltam.length ? '<p>Consultas à reserva · ' + limite + ' de 2 disponíveis</p>' + faltam.map(function (k) {
+        return '<button type="button" class="voto" data-pedir="' + k + '"' + (limite ? '' : ' disabled') + '>Pedir · ' + NOMES_ATA[k] + '</button>';
+      }).join('') : '') + '</div>' +
+      (faltam.length ? '<p class="lede">Qual conclusão permanece possível sem a fonte?</p><div class="eco-escolha" id="ecoLimite">Limite da ata' + botoes(VP.misturar([
+        ['unica','Uma peça azul só pode vir da pessoa que retirou a caixa.'],
+        ['aberto','Outra peça ou outra pessoa ainda é possível. Conferir ' + NOMES_ATA[faltam[0]].toLowerCase() + '.'],
+        ['cargo','A função de manutenção basta para identificar o autor.']],VP.gerador(PARTIDA+'|limite')),ataEco.leitura) + '</div>' :
+      '<label class="eco-escolha">Código do cartucho recolhido na Central<select id="ecoSerie">' +
+      opcoesAta(pecas.map(function (a) {return [a.serie,a.serie];}),ataEco.serie) + '</select></label>' +
+      '<label class="eco-escolha">Sessão que gravou a peça recolhida<select id="ecoSessao">' +
+      opcoesAta(ordem.map(function (a) {return [a.sessao,a.sessao];}),ataEco.sessao) + '</select></label>' +
+      '<label class="eco-escolha">Posto a confrontar<select id="ecoPosto">' + opcoesAta(P.livro.map(function (a) { return [a.pessoa,nm(a.pessoa)]; }),posto) + '</select></label>' +
+      '<label class="eco-escolha">Percurso mínimo completo, em segundos<input inputmode="numeric" type="number" id="ecoDuracao" min="0" max="999" value="' + (ataEco.duracao || '') + '" placeholder="Ida + ato + volta"></label>' +
+      (teste ? '<div class="eco-escolha" id="ecoTeste">' + teste[0] + botoes(ensaio,ataEco.teste == null ? '' : ataEco.teste ? 'a' : 'b') + '</div>' : '')) +
+      '<p class="lede">A intenção continua em aberto até o depoimento. Você pode seguir só com uma hipótese.</p>' +
+      '<div class="acoes"><button id="ecoAssinar" type="button">Registrar e responder</button></div>';
+    sala.querySelectorAll('details[data-lido]').forEach(function (d) { d.open = abertas.includes(d.dataset.lido); });
+    sala.querySelectorAll('[data-pedir]').forEach(function (b) {
+      b.onclick = function () {
+        if (consultasEco >= 2 || fontesEco[b.dataset.pedir]) return;
+        consultasEco++; incorporarEco(b.dataset.pedir,'reserva'); ataEco.limite = false; ataEco.leitura = ''; salvar(); pintar();
+      };
+    });
+    if ($('#ecoPosto')) {
+      $('#ecoPosto').onchange = function () { ataEco.posto = this.value; ataEco.teste = null; salvar(); pintar(); if ($('#ecoTeste')) $('#ecoTeste').scrollIntoView({block:'nearest'}); };
+      $('#ecoSerie').onchange = function () { ataEco.serie = this.value; salvar(); };
+      $('#ecoSessao').onchange = function () { ataEco.sessao = this.value; salvar(); };
+      $('#ecoDuracao').oninput = function () { ataEco.duracao = Number(this.value); salvar(); };
+    }
+    var respostasAta = sala.querySelectorAll('[data-verifica]');
+    respostasAta.forEach(function(b) { b.onclick = function() {
+      respostasAta.forEach(function(x) { x.setAttribute('aria-pressed', String(b === x)); });
+      if ($('#ecoTeste')) ataEco.teste = b.dataset.verifica === 'a';
+      else { ataEco.leitura = b.dataset.verifica; ataEco.limite = ataEco.leitura === 'aberto'; }
+      salvar();
+    }; });
+    $('#ecoAssinar').onclick = function () { salvar(); depois(); };
+  }
+  pintar(); $('#fecho').scrollTop = 0;
+}
+
 function pintarSusp() {
   var outros = NUMEROS.filter(function (f) { return f !== EU; }), lm = listaMarcas(capitulo, true);
   var topo = '<div class="marcadas"><h3>📌 FALAS MARCADAS · ' + marcasDoCap(capitulo).length + ' de ' + MAX_MARCAS + (capitulo ? '' : ' (treino)') + '</h3>' + (lm || '<p>Toque e segure uma fala no Grupo ou nas Privadas para marcá-la.</p>') + '</div>' +
@@ -1511,7 +1662,7 @@ function pintarSusp() {
   $('#listaSusp').innerHTML = topo + outros.map(function (f) {
     var v = suspeita[f] || 0;
     var niveis = ['baixa', 'média', 'alta'].map(function (n, i) { return '<button data-susp="' + f + '" data-v="' + (i + 1) + '" class="' + (v === i + 1 ? 'on' : '') + '" aria-label="' + n + '">' + (i + 1) + '</button>'; }).join('');
-    return '<div class="suspeito"><div class="l1"><span class="avatar" style="width:34px;height:34px;flex-basis:34px">' + SIL + '</span><b style="color:' + CORES[f] + '">···' + f + '</b>' + (rotulo[f] ? '<em>' + rotulo[f] + '?</em>' : '') + '<span class="nivel">' + niveis + '</span></div><textarea data-nota="' + f + '" placeholder="Por quê?">' + (notas[f] || '') + '</textarea></div>';
+    return '<div class="suspeito"><div class="l1"><span class="avatar" style="width:34px;height:34px;flex-basis:34px">' + SIL + '</span><b style="color:' + CORES[f] + '">···' + f + '</b>' + (rotulo[f] ? '<em>' + rotulo[f] + '?</em>' : '') + '<span class="nivel">' + niveis + '</span></div><textarea data-nota="' + f + '" placeholder="Por quê?">' + seguroEco(notas[f]) + '</textarea></div>';
   }).join('');
   document.querySelectorAll('[data-susp]').forEach(function (b) { b.onclick = function () { var f = b.dataset.susp, v = +b.dataset.v; suspeita[f] = suspeita[f] === v ? 0 : v; pintarSusp(); }; });
   document.querySelectorAll('[data-nota]').forEach(function (t) { t.oninput = function () { notas[t.dataset.nota] = t.value; }; });
@@ -1626,6 +1777,9 @@ $('#sairRA').onclick = function () { fechar3d(); $('#telaRA').hidden = true; pec
 
 /* ══ As peças de RA: um mecanismo só, em etapas (contêineres genéricos do 3d.md) ══ */
 var pecaAberta = null, ESTADO_PECA = {};
+function linhasNotebook() {
+  return P.livro.map(function (a) { return [a.sessao + ' · ' + nm(a.pessoa), a.inicio ? VP.hora(a.inicio) + '–' + VP.hora(a.fim) : 'presença contínua']; });
+}
 function svgBase(rot) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420" role="img" aria-label="' + rot + '"><defs><filter id="p3d" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000" flood-opacity=".75"/></filter><linearGradient id="luzP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient><radialGradient id="fundoP" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#10232c"/><stop offset="1" stop-color="#04090c"/></radialGradient></defs><rect width="360" height="420" fill="url(#fundoP)"/>'; }
 function svgFim(rodape) { return '<text x="350" y="410" text-anchor="end" style="font-size:8px;fill:#f0bf8f;font-family:monospace">' + rodape + '</text></svg>'; }
 function det(k, corpo, hit) { return '<g class="det" data-det="' + k + '">' + corpo + (hit ? '<rect class="hit" x="' + hit[0] + '" y="' + hit[1] + '" width="' + hit[2] + '" height="' + hit[3] + '"/>' : '') + '</g>'; }
@@ -1676,7 +1830,7 @@ var PECA_DEF = {
           violeta: ['A FICHA COM TINTA VIOLETA', 'O lote ' + P.lote + ', de uma antiga funcionária da torre. Contribuição registrada como destruída. Na margem, camadas sobrepostas em tinta violeta. Os quatro primeiros números são o lote; os dois últimos, a prateleira.', 'fim'] } }
     ] },
   c3: { cap: 3, nome: 'O cofre de índices e a balança', sub: 'Arquivo Frio e Depósito', ico: '<img src="../assets/icons/locks/closed-white.png" alt="" aria-hidden="true" style="display:inline-block;width:2.1em;height:2.1em;max-width:none;object-fit:contain;vertical-align:middle;flex-shrink:0">', topo: 'Cofre de índices · balança de precisão',
-    cartao: function () { return { ico: '⚖️', nome: 'A peça com ponte', desc: 'Das duas peças azuis, a do distribuidor pesa ' + P.peso + ' g a mais e tem uma ponte de cobre feita à mão. A mídia retirada às ' + P.hora_fc + ' não tem ponte.' }; },
+    cartao: function () { return { ico: '⚖️', nome: 'A peça com ponte', desc: 'Peça ' + VP.etiqueta(P).serie + '. Das duas peças azuis, a do distribuidor pesa ' + P.peso + ' g a mais e tem uma ponte de cobre feita à mão. A mídia retirada às ' + P.hora_fc + ' não tem ponte.' }; },
     etapas: [
       { aviso: 'O cofre abre com o lote e a prateleira.', svg: function () {
           return caixa(70, 60, 220, 260, '#141c22', '#86e1ea', 8) + det('teclado', caixa(120, 150, 120, 120, '#0a1218', '#3fb6c4') + tx(180, 215, '1 2 3 · 4 5 6', 11, '#a6eef5', 'middle'), [120, 150, 120, 120]) +
@@ -1689,7 +1843,7 @@ var PECA_DEF = {
         }, det: { a: ['PEÇA A', 'A mídia pessoal retirada às ' + P.hora_fc + '. Na balança: 18 g.', 'massa'], b: ['PEÇA B', 'O cartucho do distribuidor. Na balança: ' + (18 + P.peso) + ' g.', 'massa'] } },
       { aviso: 'A lupa sobre as duas.', svg: function () {
           return det('lupa', '<circle cx="180" cy="190" r="90" fill="#0e1d28" stroke="#efc878" stroke-width="4"/><path d="M150 190 h60" stroke="#d49a6a" stroke-width="6"/>' + tx(180, 230, 'ponte de cobre', 10, '#f0bf8f', 'middle') + '<line x1="244" y1="254" x2="300" y2="320" stroke="#efc878" stroke-width="10"/>', [80, 90, 240, 250]);
-        }, det: { lupa: ['A LUPA', 'Na peça B, uma ponte de cobre soldada à mão. Na A, nenhuma.', 'fim'] } }
+        }, det: { lupa: ['A LUPA', 'Peça B · ' + VP.etiqueta(P).serie + '. Ponte de cobre soldada à mão. Na A, nenhuma.', 'fim'] } }
     ] },
   c4: { cap: 4, nome: 'O armário de serviço e a planta antiga', sub: 'Corredor do segundo andar', ico: '🗝️', topo: 'Armário de serviço · planta antiga',
     cartao: function () { return { ico: '🧭', nome: 'A rota de 45 segundos', desc: 'Galeria (+2) → poço → grade do Arquivo (+1, chiado da gaveta às 20h26) → poço → alçapão da Central (−1): 45 s do Arquivo à Central. Instalação, 40 s. Volta pelo poço e grade trancada às 20h28min41s. Da chave à devolução, 194 s.' }; },
@@ -1742,7 +1896,7 @@ var PECA_DEF = {
         }, det: { frase: ['A FRASE CORTADA', 'Corrigido o atraso, ela cai às 20h58. Depois dela, às 20h58min40s, o comando de antecipação, por uma credencial operacional.', 'fim'] } }
     ] },
   c7: { cap: 7, nome: 'O notebook e o pendrive lacrado', sub: 'Bancada de validação', ico: '💾', topo: 'Bancada · notebook da Sala de Crise',
-    cartao: function () { var j = VP.janela(P, P.I); return { ico: '🧾', nome: 'A sessão das 20h23min30s', desc: 'A gravação das 20h23min30s tem o código da peça. A presença lacrada mostra ocupados ' + D.postoem[P.S7[0]].replace(/^n[oa] /, '') + ' e ' + D.postoem[P.S7[1]].replace(/^n[oa] /, '') + ' a janela inteira; e um posto vazio de ' + VP.hora(j[0]) + ' a ' + VP.hora(j[1]) + ': ' + E[P.I].posto + '.' }; },
+    cartao: function () { return { ico:'🧾', nome:'A sessão das 20h23min30s', desc:VP.operacoes(P) + ' ' + VP.atribuicao(P) }; },
     etapas: [
       { aviso: 'Três gavetas na bancada. O pendrive da presença ficou numa delas.', svg: function () {
           return caixa(30, 120, 300, 200, '#141c22', '#86e1ea', 6) + [0, 1, 2].map(function (i) { return det('g' + i, caixa(50 + i * 92, 200, 80, 60, '#0a1218', '#3fb6c4') + '<rect x="' + (78 + i * 92) + '" y="226" width="24" height="7" rx="3" fill="#86e1ea"/>'); }).join('');
@@ -1751,18 +1905,18 @@ var PECA_DEF = {
           return caixa(60, 100, 240, 150, '#06121a', '#3fb6c4') + '<path d="M40 250 h280 l-20 30 h-240z" fill="#1d2c36"/>' + det('porta', '<rect x="300" y="262" width="20" height="10" fill="#efc878"/>', [290, 250, 40, 34]);
         }, det: { porta: ['A PORTA USB', 'O pendrive entra. A tela pede para parear token, posto e presença.', 'prox'] } },
       { aviso: 'O pareamento: a sessão das 20h23min30s e a presença lacrada de cada posto.', svg: function () {
-          var j = VP.janela(P, P.I), l = [[E[P.S7[0]].posto, 'presente'], [E[P.S7[1]].posto, 'presente'], [E[P.I].posto, 'vazio ' + VP.hora(j[0]) + '–' + VP.hora(j[1])]];
-          l = VP.misturar(l, VP.gerador(PARTIDA + '|pareia'));
-          return caixa(20, 60, 320, 280, '#06121a', '#3fb6c4') + det('token', tx(36, 92, 'token 20h23min30s · código = peça do distribuidor', 9.5, '#efc878'), [26, 74, 300, 26]) +
-            l.map(function (x, i) { return tx(36, 140 + i * 50, x[0].slice(0, 34), 9.5, '#a6eef5') + tx(330, 140 + i * 50, x[1], 9.5, /vazio/.test(x[1]) ? '#ff9b8e' : '#5fd68a', 'end'); }).join('');
-        }, det: { token: ['O TOKEN', 'Código da gravação, operação assinada e presença lacrada precisam coincidir. Só um posto ficou vazio durante o ato.', 'fim'] } }
+          var l = linhasNotebook();
+
+          return caixa(20, 60, 320, 280, '#06121a', '#3fb6c4') + det('token', tx(36, 92, 'Sessões · escrita concluída às 20h23min30s', 9.5, '#efc878'), [26, 74, 300, 26]) +
+            l.map(function (x, i) { return tx(36, 140 + i * 50, x[0].slice(0, 26), 9, '#a6eef5') + tx(330, 140 + i * 50, x[1], 8.5, '#5fd68a', 'end'); }).join('');
+        }, det: { token: ['O TOKEN', VP.operacoes(P) + ' ' + VP.atribuicao(P), 'fim'] } }
     ] },
   c8: { cap: 8, nome: 'O quadro de cortiça e o painel de alavancas', sub: 'Sala de Crise, 05h20', ico: '📌', topo: 'Quadro de cortiça · painel de publicação',
-    cartao: function () { return { ico: '<img src="../assets/icons/locks/closed-white.png" alt="" aria-hidden="true" style="display:inline-block;width:2.1em;height:2.1em;max-width:none;object-fit:contain;vertical-align:middle;flex-shrink:0">', nome: 'Publicação travada às 05h52', desc: 'Primeiro isolar a redundância, depois revogar a fila; o circuito da maca fica fora da sequência.' }; },
+    cartao: function () { return { ico: '<img src="../assets/icons/locks/closed-white.png" alt="" aria-hidden="true" style="display:inline-block;width:2.1em;height:2.1em;max-width:none;object-fit:contain;vertical-align:middle;flex-shrink:0">', nome: 'Protocolo de isolamento', desc: 'Ordem verificada em ensaio. A confirmação virá da torre às 05h52. ' + tituloCortica('autoria') + ' na linha de autoria.' }; },
     etapas: [
-      { aviso: 'Os cartões que a mesa conquistou viram cadeias. Ligue as três.', svg: function (st) {
+      { aviso: 'Confira o que chegou à cortiça. O que ainda falta para cada conclusão?', svg: function (st) {
           var v = st.vistos || {}, s = caixa(20, 40, 320, 330, '#5a3d22', '#d49a6a', 6);
-          [['autoria', 'AUTORIA: peça · sessão · ausência', 90], ['mecanismo', 'MECANISMO: chave · grade · poço', 190], ['intencao', 'INTENÇÃO: a fala de quem fez', 290]].forEach(function (x) { s += det(x[0], caixa(40, x[2] - 24, 280, 48, v[x[0]] ? '#efe9dc' : '#d8cfb8', '#8a7a5a') + tx(50, x[2] + 4, x[1], 9.5, '#3a2a1c') + (v[x[0]] ? '<line x1="320" y1="' + x[2] + '" x2="340" y2="' + (x[2] + 40) + '" stroke="#c0392b" stroke-width="2"/>' : '')); });
+          [['autoria', 'Autoria · ' + tituloCortica('autoria'), 90], ['mecanismo', 'Mecanismo · ' + tituloCortica('mecanismo'), 190], ['intencao', 'Intenção · ' + tituloCortica('intencao'), 290]].forEach(function (x) { s += det(x[0], caixa(40, x[2] - 24, 280, 48, v['0:'+x[0]] ? '#efe9dc' : '#d8cfb8', '#8a7a5a') + tx(50, x[2] + 4, x[1], 9.5, '#3a2a1c') + (v['0:'+x[0]] ? '<line x1="320" y1="' + x[2] + '" x2="340" y2="' + (x[2] + 40) + '" stroke="#c0392b" stroke-width="2"/>' : '')); });
           return s;
         }, det: { autoria: ['AUTORIA', 'Código da peça, sessão das 20h23min30s e a ausência do tamanho do caminho, de fontes diferentes.', 'junta'], mecanismo: ['MECANISMO', 'Chave triangular, grade da Galeria, poço de cabos, alçapão: 194 s.', 'junta'], intencao: ['INTENÇÃO', 'A intenção vem da fala de quem fez, depois de autoria e mecanismo confrontados.', 'junta'] } },
       { aviso: 'O painel de publicação. Qual alavanca primeiro?', svg: function (st) {
@@ -1825,7 +1979,7 @@ var PECA_3D = (function () {
     g.fillStyle = '#a77a4c'; g.fillRect(0, 0, w, h);
     for (var i = 0; i < 900; i++) { g.fillStyle = i % 2 ? '#8e6538' : '#c09062'; g.globalAlpha = 0.35; g.fillRect((i * 97) % w, (i * 53) % h, 3, 3); } g.globalAlpha = 1;
     var v = st.vistos || {};
-    [['autoria', 'AUTORIA', 'peça · sessão · ausência'], ['mecanismo', 'MECANISMO', 'chave · grade · poço'], ['intencao', 'INTENÇÃO', 'a fala de quem fez']].forEach(function (x) {
+    [['autoria', 'AUTORIA', tituloCortica('autoria')], ['mecanismo', 'MECANISMO', tituloCortica('mecanismo')], ['intencao', 'INTENÇÃO', tituloCortica('intencao')]].forEach(function (x) {
       var r = CORT_Z[x[0]], on = tudo || v['0:' + x[0]], y0 = r[1] * h, y1 = r[3] * h, cy = (y0 + y1) / 2;
       [0, 1, 2].forEach(function (j) { var cx = w * (0.08 + j * 0.31); g.fillStyle = on ? '#f4ecd8' : '#d8cfb8'; g.fillRect(cx, y0 + 8, w * 0.25, y1 - y0 - 16); g.fillStyle = '#c0392b'; g.beginPath(); g.arc(cx + w * 0.125, y0 + 16, 9, 0, 2 * PI); g.fill(); });
       fonte(g, (y1 - y0) * 0.22); g.fillStyle = '#3a2a1c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x[1], w * 0.205, cy);
@@ -1838,10 +1992,10 @@ var PECA_3D = (function () {
     g.fillStyle = '#06121a'; g.fillRect(0, 0, w, h); g.textAlign = 'left'; g.textBaseline = 'middle';
     function caber(t, larg, tam, peso) { fonte(g, tam, peso); while (g.measureText(t).width > larg && tam > 8) { tam *= 0.92; fonte(g, tam, peso); } return tam; }
     if (et(st) < 2) { caber('PAREAR · token · posto · presença', w * 0.9, h * 0.08); g.fillStyle = '#86e1ea'; g.fillText('PAREAR · token · posto · presença', w * 0.05, h * 0.2); caber('Insira o pendrive lacrado da presença.', w * 0.9, h * 0.06, '600'); g.fillStyle = '#a6eef5'; g.fillText('Insira o pendrive lacrado da presença.', w * 0.05, h * 0.36); return; }
-    var j = VP.janela(P, P.I), l = VP.misturar([[E[P.S7[0]].posto, 'presente'], [E[P.S7[1]].posto, 'presente'], [E[P.I].posto, 'vazio ' + VP.hora(j[0]) + '–' + VP.hora(j[1])]], VP.gerador(PARTIDA + '|pareia'));
-    var tok = 'token 20h23min30s · código = peça do distribuidor'; caber(tok, w * 0.92, h * 0.062); g.fillStyle = '#efc878'; g.fillText(tok, w * 0.04, h * 0.14);
+    var l = linhasNotebook();
+    var tok = 'Sessões · escrita concluída às 20h23min30s'; caber(tok, w * 0.92, h * 0.062); g.fillStyle = '#efc878'; g.fillText(tok, w * 0.04, h * 0.14);
     var tt = h * 0.058; l.forEach(function (x) { tt = Math.min(tt, caber(String(x[0]), w * 0.5, h * 0.058, '600'), caber(x[1], w * 0.4, h * 0.058, '600')); });
-    l.forEach(function (x, i) { var y = h * (0.36 + i * 0.2); fonte(g, tt, '600'); g.fillStyle = '#a6eef5'; g.fillText(String(x[0]), w * 0.04, y); g.textAlign = 'right'; g.fillStyle = /vazio/.test(x[1]) ? '#ff9b8e' : '#5fd68a'; g.fillText(x[1], w * 0.96, y); g.textAlign = 'left'; });
+    l.forEach(function (x, i) { var y = h * (0.32 + i * 0.18); fonte(g, tt, '600'); g.fillStyle = '#a6eef5'; g.fillText(String(x[0]), w * 0.04, y); g.textAlign = 'right'; g.fillStyle = /vazio/.test(x[1]) ? '#ff9b8e' : '#5fd68a'; g.fillText(x[1], w * 0.96, y); g.textAlign = 'left'; });
   }
   var FICHAS = (function () { var r = rnd('fichas'), l = []; while (l.length < 3) { var n = 2 + Math.floor(r() * 10); if (l.indexOf(n) < 0) l.push(n); } return l.map(function (n) { return 'gaveta_cancelados/ficha_' + (n < 10 ? '0' : '') + n; }); })();
   var CAIDOS = (function () { var r = rnd('disj'), a = 1 + Math.floor(r() * 12), b; do { b = 1 + Math.floor(r() * 12); } while (b === a); return [a, b].map(function (n) { return 'disjuntor_' + (n < 10 ? '0' : '') + n; }); })();
@@ -1980,6 +2134,9 @@ function avancar(id) { var st = ESTADO_PECA[id]; st.etapa++; st.seq = []; st.mas
 function concluir(id) {
   var Dp = PECA_DEF[id], st = ESTADO_PECA[id]; if (st.feito) return; st.feito = true;
   if (p3dAtual === id && window.VCPeca3D && VCPeca3D.ativo()) VCPeca3D.atualizar(st);
+  if (id === 'c3') incorporarEco('f3-5','balança e lupa');
+  if (id === 'c4') incorporarEco('f4-1','gravação de reserva');
+  if (id === 'c7') { incorporarEco('f7-1','notebook'); incorporarEco('f7-4','pendrive'); }
   var c = Dp.cartao(); guardar({ ico: c.ico, nome: c.nome, desc: c.desc, img: snapshot(id) }); pecasFeitas++;
   setTimeout(function () { janela('CARTÃO GUARDADO', c.nome + '. ' + c.desc + ' O cartão está no inventário (📎) e pode ser anexado a uma mensagem.'); }, TESTE ? 50 : 600);
 }
@@ -1996,10 +2153,15 @@ function examinar(id, k, g) {
     return;
   }
   if (acao === 'nao') { st.seq = []; pintarPeca(id); cartaoRA(d[0], d[1] + ' A sequência recomeçou.'); return; }
-  cartaoRA(d[0], d[1]); if (p3dAtual === id && window.VCPeca3D && VCPeca3D.ativo()) VCPeca3D.atualizar(st);
+  cartaoRA(d[0], id === 'c8' && acao === 'junta' ? infoCortica(k) : d[1]); if (p3dAtual === id && window.VCPeca3D && VCPeca3D.ativo()) VCPeca3D.atualizar(st);
   if (acao === 'envio') { st.envio = st.envio || {}; if (!st.envio[k]) { st.envio[k] = true; setTimeout(achouEnvio, 500); } return; }
   if (acao === 'massa') { st.ultima = k; st.massa = (k === 'b' ? (18 + P.peso) : 18) + ' g'; st.pesou = st.pesou || {}; st.pesou[k] = 1; pintarPeca(id); if (st.pesou.a && st.pesou.b) avancar(id); return; }
-  if (acao === 'junta') { var n = Object.keys(st.vistos).filter(function (x) { return x.indexOf(st.etapa + ':') === 0; }).length; pintarPeca(id); if (n >= Object.keys(et.det).length) { if (st.etapa === Dp.etapas.length - 1) concluir(id); else avancar(id); } return; }
+  if (acao === 'junta') { var n = Object.keys(st.vistos).filter(function (x) { return x.indexOf(st.etapa + ':') === 0; }).length; pintarPeca(id); if (n >= Object.keys(et.det).length) {
+    if (id === 'c8') {
+      cartaoRA(d[0], infoCortica(k), [['Conferir alavancas ›', function () { if (!st.etapa) avancar(id); }]]);
+      return;
+    }
+    if (st.etapa === Dp.etapas.length - 1) concluir(id); else avancar(id); } return; }
   if (acao === 'prox') { guardar({ ico: Dp.ico, nome: Dp.nome.replace(/^[OA]s? /, '') + ': ' + d[0].toLowerCase(), desc: d[1], img: snapshot(id) }); avancar(id); return; }
   if (acao === 'fim') { concluir(id); return; }
   if (acao === 'codigo') {
@@ -2221,7 +2383,7 @@ function montarRot(chave) {
 function comecarRoteiro(chave) { ROT = montarRot(String(chave)); tRot = 0; iRot = 0; if (!rotLigado) { rotLigado = true; ultimoTick = Date.now(); setInterval(tick, 250); } }
 function pausado() {
   if (capitulo > 0 && capitulo < 8) return !!capituloFechado[capitulo];
-  if (capitulo === 8 && !capituloFechado[8]) return !$('#janela').hidden || $('#fecho').open || !$('#telaRA').hidden;
+  if (capitulo === 8 && !capituloFechado[8]) return !!$('#mosaico-caderno')?.shadowRoot?.querySelector('dialog[open]') || !$('#janela').hidden || $('#fecho').open || !$('#telaRA').hidden || (window.VCMaquete && VCMaquete.aberta()) || (window.VCObjeto && VCObjeto.aberto());
   if (capitulo === 8) return true;
   return !$('#janela').hidden || !$('#telaRA').hidden || $('#papeis').open || $('#comoJogar').open || !$('#veu').hidden || !$('#visorDoc').hidden || treinoMarca || (window.VCMaquete && VCMaquete.aberta()) || (window.VCObjeto && VCObjeto.aberto()) || (window.VCTrava && VCTrava.aberta());
 }
@@ -2233,8 +2395,8 @@ function tick() {
 }
 function executar(ev) {
   var k = ev.k;
-  if (k === 'b') { if (ev.hh) relogioJogo = ev.hh; batida(ev); return; }
-  if (k === 'reg') { narrar('<span class="rot">📟 REGISTRO · ' + ev.r.eixo.toUpperCase() + '</span>' + ev.r.txt, null, 'reg'); return; }
+  if (k === 'b') { if (capitulo === 8 && faseFinal === 3 && ev.p === 7) incorporarEco('f8-6','depoimento'); if (ev.hh) relogioJogo = ev.hh; batida(ev); return; }
+  if (k === 'reg') { incorporarEco(ev.r.id,'instrumento'); narrar('<span class="rot">REGISTRO · ' + mostrarOrigem(ev.r).toUpperCase() + '</span>' + ev.r.txt, null, 'reg'); return; }
   if (k === 'f') { falar(ev.id, ev.txt); return; }
   if (k === 'peca') { liberarPeca(ev.id); return; }
   if (k === 'libera') { if (ev.id === 'rota') { rotaRevelada = true; toast('A planta e a maquete agora mostram a rota pelo poço.'); } return; }
@@ -2244,7 +2406,7 @@ function executar(ev) {
   if (k === 'fala') { saudacao(); return; }
   if (k === 'marca') { ensinarMarca(); return; }
   if (k === 'contato') { janela('OS NÚMEROS', 'Cada número é uma pessoa da torre. Toque no número de quem falou, no Grupo, para salvá-lo com o nome de quem você acha que é. O nome é o seu palpite: pode estar errado, e só você vê.'); return; }
-  if (k === 'privada') { var w = PRESENTES.filter(sistema)[0]; if (w) setTimeout(function () { chegaPrivada(w, 'Se precisar de alguma coisa esta noite, me escreve aqui. Só nós dois vemos.'); toast('Chegou uma mensagem privada.'); }, 600); return; }
+  if (k === 'privada') { var w = PRESENTES.filter(sistema)[0]; if (w) setTimeout(function () { chegaPrivada(w, 'Se precisar de alguma coisa esta noite, me escreve aqui. Seu recado aparece na nossa conversa.'); toast('Chegou uma mensagem privada.'); }, 600); return; }
   if (k === 'fim') { setTimeout(fimDoPrologo, TESTE ? 200 : 1500); return; }
   if (k === 'acusar') { acusar(); return; }
   if (k === 'placar') { capituloFechado[8] = true; setTimeout(pintarRevelacao, TESTE ? 300 : 3000); return; }
@@ -2288,7 +2450,7 @@ function poolConversa(c, cap) { if (!cap) return D.conversa[c]; return FALAS.fil
 function replicaGrupo(txt) {
   var s = PRESENTES.filter(sistema).sort(); if (!s.length) return;
   var h = VP.hash(txt + '|' + capitulo), c = s[h % s.length], pool = poolConversa(c, capitulo);
-  setTimeout(function () { falar(c, pool[(h >> 3) % pool.length]); }, (TESTE ? 300 : 2500) + (h % 1500));
+  setTimeout(function () { falar(c, pool[(h >>> 3) % pool.length]); }, (TESTE ? 300 : 2500) + (h % 1500));
 }
 var jaDisse = {};
 function respostaPrivada(c, txt) {
@@ -2318,7 +2480,8 @@ document.querySelectorAll('[data-respostas]').forEach(function (b) {
 
 /* ══ Fim do prólogo ══ */
 function REVELA_VIDEO(idV, idS) { return '<div class="revela"><video id="' + idV + '" src="media/impostor-revela.mp4" poster="media/impostor.webp" playsinline muted autoplay preload="auto" aria-label="O boneco de vidro vira o impostor, de chapéu e capa"></video><button type="button" class="som" id="' + idS + '" aria-label="Ver de novo com som">🔊</button></div>'; }
-function abrirFecho() { var d = $('#fecho'); d.classList.remove('fim', 'revelado'); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } d.scrollTop = 0; }
+$('#fecho').addEventListener('cancel',function (e) {e.preventDefault();});
+function abrirFecho() { window.MosaicoCaso?.fechar?.(); var d = $('#fecho'); d.classList.remove('fim', 'revelado'); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } d.scrollTop = 0; }
 function fecharFecho() { var d = $('#fecho'); try { d.close(); } catch (e) { d.removeAttribute('open'); } }
 function fimDoPrologo() {
   var extra = enviosExtras ? ' (3 do capítulo + ' + enviosExtras + ' achado' + (enviosExtras > 1 ? 's' : '') + ')' : '';
@@ -2345,7 +2508,7 @@ function relogio() {
     if (!capitulo || capitulo > 7 || capituloFechado[capitulo] || PAUSA_TESTE) return;
     if (resta > 0) {
       resta = Math.max(0, resta - VELOZ); if (resta === 0) fimDoCapitulo();
-      if (resta <= 60 && !enviosNoCap && !avisouMinimo) { avisouMinimo = true; janela('FALTA 1 MINUTO', 'Você ainda não mandou nada neste capítulo. Mande pelo menos 1 mensagem ou anexo antes de o tempo acabar.'); }
+      if (resta > 0 && resta <= 60 && !enviosNoCap && !avisouMinimo) { avisouMinimo = true; janela('FALTA 1 MINUTO', 'Você ainda pode enviar uma observação. Compartilhar é opcional.'); }
     }
     $('#relogio').textContent = ('0' + Math.floor(resta / 60)).slice(-2) + ':' + ('0' + resta % 60).slice(-2); $('#barra').style.width = (resta / TOTAL * 100) + '%'; $('#tempo').classList.toggle('pouco', resta < 60);
   }, 1000);
@@ -2369,18 +2532,20 @@ var CONF = [{ id: 'certeza', nome: 'Com certeza', dica: 'Os fatos fecham' }, { i
 var filaPerg = [], PQ = null, pqEsc = null, pqConf = null, pqOrdem = [];
 function fimDoCapitulo() {
   if (!capitulo || capituloFechado[capitulo]) return; capituloFechado[capitulo] = true;
+  window.MosaicoCaso?.fechar?.();
   $('#telaRA').hidden = true; $('#tempo').classList.add('parado'); $('#respGrupo').hidden = true; $('#respPriv').hidden = true;
   if (window.VCMaquete && VCMaquete.aberta()) VCMaquete.fechar(); if (window.VCObjeto && VCObjeto.aberto()) VCObjeto.fechar(true); if (window.VCTrava) VCTrava.fechar();
-  janela('FIM DO CAPÍTULO ' + capitulo, (resta > 0 ? 'Você concluiu o capítulo.' : 'O tempo acabou.') + ' O relógio parou. Antes das perguntas, a mesa tem um minuto para debater em voz alta.', function () { abrirFecho(); abrirDebate(capitulo, irParaPerguntas); });
+  janela('FIM DO CAPÍTULO ' + capitulo, (resta > 0 ? 'Você concluiu o capítulo.' : 'O tempo acabou.') + ' O relógio parou. Você tem um minuto para confrontar os registros antes das perguntas.', function () { abrirFecho(); abrirDebate(capitulo, irParaPerguntas); });
 }
 function abrirDebate(cap, depois) {
   var total = TESTE ? 3 : 60, t = total, timer = null, Dd = D.debates[String(cap)];
   var falas = Dd[1].filter(function (f) { return sistema(f[0]); });
   $('#fechoCorpo').innerHTML = '<p class="kicker">Debate da mesa · fora do tempo do capítulo</p><h1 id="fechoTitulo">' + Dd[0] + '</h1>' +
     '<div class="debate-relogio"><b id="debateT">01:00</b><i id="debateBarra"></i></div>' +
-    '<p class="lede">Vocês têm ' + total + ' segundos para discutir em voz alta. Aqui ninguém ganha nem perde pontos: é para trocar razões. Quem preferir pode só ouvir.</p>' +
+    '<p class="lede">' + (MP ? 'A mesa tem um minuto para comparar razões. Quem preferir pode só ouvir.' : 'Escolha uma leitura rival e confira um registro antes de responder.') + '</p>' +
+    '<div class="acervo-eco"><details><summary>Consultar minhas fontes</summary>' + exibirFontes(Object.keys(fontesEco).sort()) + '</details></div>' +
     (falas.length ? '<div class="debate-falas" id="debateFalas"><small>NA MESA</small></div>' : '') + '<div class="acoes"><button type="button" id="debateFim">Ir para as perguntas</button></div>';
-  function fim() { if (!timer) return; clearInterval(timer); timer = null; depois(); }
+  function fim() { if (!timer) return; clearInterval(timer); timer = null; if (capitulo === cap && $('#debateT')) depois(); }
   $('#debateFim').onclick = fim;
   falas.forEach(function (f, i) { setTimeout(function () { var el = $('#debateFalas'); if (!el || !timer) return; var n = SLOT_DE[f[0]]; el.insertAdjacentHTML('beforeend', '<div class="debate-fala"><b style="color:' + CORES[n] + '">' + nomeDe(n) + '</b> ' + f[1] + '</div>'); }, (i + 1) * Math.max(TESTE ? 200 : 1500, total * 1000 / (falas.length + 2))); });
   function pinta() { var el = $('#debateT'); if (!el) return; el.textContent = ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2); $('#debateBarra').style.width = (t / total * 100) + '%'; }
@@ -2393,19 +2558,20 @@ function proximaPerg() { PQ = filaPerg.shift(); pqEsc = PQ.multi ? [] : null; pq
 function pintarPerg() {
   var L = 'ABCDEFGHIJKLMNOP', marc = marcasDoCap(capitulo).length ? '<details class="marcadas" style="margin-top:10px"><summary style="color:var(--gold);cursor:pointer">📌 Suas falas marcadas (' + marcasDoCap(capitulo).length + ')</summary>' + listaMarcas(capitulo, false) + '</details>' : '';
   var ops = PQ.multi ? PQ.candidatos.map(function (c, i) { var on = pqEsc.indexOf(i) >= 0; return '<button type="button" class="op' + (on ? ' on' : '') + '" data-todo="' + i + '"' + (pqConf === 'naosei' ? ' disabled' : '') + '><i class="' + (on ? 'marcado' : '') + '">' + (on ? '✓' : '·') + '</i><span>' + c + '</span></button>'; }).join('')
-    : pqOrdem.map(function (k, i) { return '<button type="button" class="op' + (pqEsc === k ? ' on' : '') + '" data-op="' + k + '"' + (pqConf === 'naosei' ? ' disabled' : '') + '><i>' + L[i] + '</i><span>' + PQ.opcoes[k] + '</span></button>'; }).join('');
+    : pqOrdem.map(function (k, i) { return '<button type="button" class="op' + (pqEsc === k ? ' on' : '') + '" data-op="' + i + '"' + (pqConf === 'naosei' ? ' disabled' : '') + '><i>' + L[i] + '</i><span>' + PQ.opcoes[k] + '</span></button>'; }).join('');
   var pronto = pqConf && (pqConf === 'naosei' || (PQ.multi ? pqEsc.length : pqEsc !== null));
   $('#fechoCorpo').innerHTML = '<p class="kicker">Capítulo ' + capitulo + ' · pergunta ' + PQ.rotulo + (PQ.rotulo === 'secundária' ? ' (vale metade)' : '') + '</p><h1 id="fechoTitulo">' + PQ.pergunta + '</h1>' +
     '<div class="opcoes">' + ops + '</div>' + marc +
+    (capitulo === 8 ? '<details class="acervo-eco"><summary>Rever fontes da ata</summary>' + exibirFontes(FONTES_ATA) + '</details>' : '') +
     '<h2>O quanto você tem certeza?</h2><div class="conf">' + CONF.map(function (c) { return '<button type="button" data-conf="' + c.id + '" class="' + (pqConf === c.id ? 'on' : '') + '">' + c.nome + '<small>' + c.dica + '</small></button>'; }).join('') + '</div>' +
     '<div class="acoes"><button type="button" id="pqResp"' + (pronto ? '' : ' disabled') + '>Responder</button></div>';
-  document.querySelectorAll('#fecho [data-op]').forEach(function (b) { b.onclick = function () { pqEsc = +b.dataset.op; pintarPerg(); }; });
+  document.querySelectorAll('#fecho [data-op]').forEach(function (b) { b.onclick = function () { pqEsc = pqOrdem[+b.dataset.op]; pintarPerg(); }; });
   document.querySelectorAll('#fecho [data-todo]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.todo, k = pqEsc.indexOf(i); if (k >= 0) pqEsc.splice(k, 1); else pqEsc.push(i); pintarPerg(); }; });
   document.querySelectorAll('#fecho [data-conf]').forEach(function (b) { b.onclick = function () { pqConf = b.dataset.conf; if (pqConf === 'naosei') pqEsc = PQ.multi ? [] : null; pintarPerg(); }; });
   $('#pqResp').onclick = function () {
     var certa = PQ.multi ? (pqEsc.length === PQ.certos.length && PQ.certos.every(function (i) { return pqEsc.indexOf(i) >= 0; })) : pqEsc === 0;
     respostas[capitulo].push({ id: PQ.id, pergunta: PQ.pergunta, tipo: PQ.tipo, opcao: PQ.multi ? pqEsc.slice() : pqEsc, certa: pqConf !== 'naosei' && certa, confianca: pqConf, peso: PQ.peso });
-    if (filaPerg.length) { proximaPerg(); $('#fecho').scrollTop = 0; return; }
+    salvar(); if (filaPerg.length) { proximaPerg(); $('#fecho').scrollTop = 0; return; }
     fimDasPerguntas();
   };
 }
@@ -2419,10 +2585,10 @@ function fimDasPerguntas() {
 var apostaModo = 'num', votoPers = null;
 var _pintarSusp = pintarSusp;
 pintarSusp = function () {
-  _pintarSusp(); if (!capitulo || capitulo > 7) return; var L = $('#listaSusp');
+  _pintarSusp(); painelNota(); if (!capitulo || capitulo > 7) return; var L = $('#listaSusp');
   if (!fimDeCapitulo && !capituloFechado[capitulo]) {
     L.insertAdjacentHTML('afterbegin', '<button class="voto" id="concluirCap" style="margin:0 0 10px">Concluí este capítulo</button>');
-    $('#concluirCap').onclick = function () { folha('<h2>Concluir o capítulo?</h2><p class="sub">Você vai para o debate e as perguntas agora, sem esperar o tempo acabar. Não dá para voltar.' + (enviosNoCap ? '' : ' Atenção: você ainda não mandou nenhuma mensagem neste capítulo.') + '</p><button class="item" id="simConcluir"><span style="font-size:22px">✓</span><span><b>Sim, concluir agora</b></span></button>'); $('#simConcluir').onclick = function () { fecharFolha(); fimDoCapitulo(); }; };
+    $('#concluirCap').onclick = function () { folha('<h2>Concluir o capítulo?</h2><p class="sub">Você vai para o debate e as perguntas agora, sem esperar o tempo acabar. Não dá para voltar.' + (enviosNoCap ? '' : ' Atenção: o envio é opcional.') + '</p><button class="item" id="simConcluir"><span style="font-size:22px">✓</span><span><b>Sim, concluir agora</b></span></button>'); $('#simConcluir').onclick = function () { fecharFolha(); fimDoCapitulo(); }; };
     return;
   }
   if (!fimDeCapitulo) return;
@@ -2438,15 +2604,122 @@ pintarSusp = function () {
   $('#seguirCap').onclick = function () { apostas[capitulo] = apostaAtual(); salvar(); if (MP) { mpPronto(capitulo); return; } comecarCapitulo(capitulo + 1); };
 };
 function apostaAtual() { return apostaModo === 'pers' ? { numero: null, personagem: votoPers, confianca: apostaConf, modo: 'personagem' } : { numero: votoEm, personagem: votoEm ? ID_DE[votoEm] : null, confianca: apostaConf }; }
-function salvar(x) { try { sessionStorage.setItem('vci:respostas:' + PARTIDA, JSON.stringify(Object.assign({ respostas: respostas, apostas: apostas, argumentos: argumentos, estilo: ESTILO }, x || {}))); } catch (e) {} }
+/* A chave inclui sala, ocorrência e lugar. Nenhuma conversa privada,
+   imagem, escolha de outro aparelho ou pista futura entra na retomada. */
+var chaveEco = 'vci:retomada:2:' + JSON.stringify([SALA,PARTIDA,EU_PAPEL,HUMANOS,P.I]);
+var estadoEco = null, terminouEco = false, descarteEco = false;
+try {
+  estadoEco = JSON.parse(sessionStorage.getItem(chaveEco) || 'null');
+} catch (_) {}
+function salvar(x) {
+  if (descarteEco || !capitulo || (GRUPO && !MP)) return;
+  if (x && x.codigo) terminouEco = true;
+  try {
+    sessionStorage.setItem(chaveEco,JSON.stringify({
+      cap:capitulo, t:tRot, pos:iRot, resta:resta, feito:terminouEco, etapa:faseFinal,
+      fechado:!!capituloFechado[capitulo], esperando:mpEsperando,
+      respostas:respostas, apostas:apostas, argumentos:argumentos, estilo:ESTILO, anterior:FARO_ANT,
+      fontes:fontesEco, leituras:leiturasEco, consultas:consultasEco, ata:ataEco, notas:notas,
+      rota:rotaRevelada, verdades:verdades, marcas:marcas, suspeita:suspeita, rotulo:rotulo,
+      pecas:ESTADO_PECA, envios:envios, usados:enviosNoCap, extras:enviosExtras, falas:falasDitas,
+      chaves:CHAVES, abertos:ABERTOS, achados:ACHADOS, objetos:ITENS_OBJ,
+      palpite:apostaAtual(), forma:P.formas[EU_PAPEL],
+      inventario:INVENTARIO.map(function (x) {return {nome:x.nome,desc:x.desc};}),
+      sala:MP ? mpUid : '', caderno:resumoCaderno
+    }));
+  } catch (_) {}
+}
+window.addEventListener('pagehide',function () { salvar(); });
+document.addEventListener('visibilitychange',function () { if (document.hidden) salvar(); });
+function reiniciarEco(novo) {
+  if (MP) {
+    if (!MPCFG.mestre) return;
+    if (!novo) {
+      try { sessionStorage.setItem('vci:grupoAnterior', JSON.stringify({partida:PARTIDA, humanos:HUMANOS, formas:P.formas})); }
+      catch (_) { toast('Não foi possível preservar a ocorrência neste navegador.'); return; }
+    }
+    location.assign(location.pathname + '?grupo=1' + (novo ? '' : '&reabrir=1'));
+    return;
+  }
+  descarteEco = true;
+  try { sessionStorage.removeItem(chaveEco); if (novo) sessionStorage.removeItem('vci:partida'); else sessionStorage.setItem('vci:partida',PARTIDA); } catch (_) {}
+  var u = new URL(location.href);
+  ['impostor','papel','partida','humanos'].forEach(function (k) { if (novo || !TESTE) u.searchParams.delete(k); });
+  if (!novo) {
+    u.searchParams.set('partida',PARTIDA);
+    try { sessionStorage.setItem('vci:reabrir:' + PARTIDA,P.formas[EU_PAPEL]); } catch (_) {}
+  }
+  location.assign(u.toString());
+}
+function restaurarEco(n) {
+  var d = estadoEco; estadoEco = null;
+  if (!d || d.cap < 1 || d.cap > 8 || d.cap > n || (MP && d.sala !== mpUid)) return false;
+  respostas = d.respostas; apostas = d.apostas; argumentos = d.argumentos; ESTILO = d.estilo; FARO_ANT = d.anterior;
+  fontesEco = d.fontes; leiturasEco = d.leituras; ataEco = d.ata; consultasEco = d.consultas;
+  rotulo = d.rotulo; notas = d.notas; suspeita = d.suspeita; verdades = d.verdades; rotaRevelada = d.rota;
+  INVENTARIO = (d.inventario||[]).map(function (x) {return {ico:'📎',nome:seguroEco(x.nome),desc:seguroEco(x.desc),img:''};});
+  d.marcas.forEach(function (x) {
+    var m = {sis:seguroEco(x.txt),marca:true, digitada:true};
+    x.id = idMsg(m); grupo.push(m);
+  });
+  Object.keys(respostas).forEach(function (c) { PERGS[c] = VP.perguntas(P,+c,CTX); });
+  CHAVES = d.chaves; ABERTOS = d.abertos; ACHADOS = d.achados; ITENS_OBJ = d.objetos;
+  Object.keys(d.pecas).forEach(function (k) { liberarPeca(k); ESTADO_PECA[k] = d.pecas[k]; });
+  pecasFeitas = Object.keys(ESTADO_PECA).filter(function (k) {return ESTADO_PECA[k].feito;}).length;
+  falasDitas = d.falas; enviosExtras = d.extras; resumoCaderno = d.caderno;
+  prologo.planta = prologo.ondeEstou = prologo.papeis = prologo.grupo = estiloVisto = true;
+  ['grupo','privadas','suspeitos','ra'].forEach(function (a) { document.querySelector('[data-aba="'+a+'"]').classList.remove('muda'); });
+  comecarCapitulo(n); marcas = d.marcas;
+  if (n === d.cap) {
+    $('#janela').hidden = true; filaJanelas = [];
+    tRot = d.t; iRot = d.pos; resta = d.resta; envios = d.envios; enviosNoCap = d.usados; pintarEnvios();
+    var ap = d.palpite;
+    apostaModo = ap.modo === 'personagem' ? 'pers' : 'num'; votoEm = ap.numero; votoPers = ap.personagem; apostaConf = ap.confianca;
+    if (n === 8 && d.etapa === 3 && !d.feito) {
+      faseFinal = 3; comecarRoteiro('8b'); tRot = d.t; iRot = d.pos;
+      if (d.fechado || iRot === ROT.length) { capituloFechado[8] = true; pintarRevelacao(); }
+      return true;
+    }
+    if (d.fechado || d.feito) {
+      if (n === 8) faseFinal = 2;
+      capituloFechado[n] = true;
+      if (MP && d.esperando === n && n < 8) { mpPronto(n); return true; }
+      if (d.feito) { terminouEco = true; mostrarPlacar(); return true; }
+      abrirFecho();
+      if (respostas[n]) {
+        filaPerg = PERGS[n].slice(respostas[n].length);
+        if (filaPerg.length) proximaPerg(); else fimDasPerguntas();
+      } else if (n === 8 && ataEco.anterior) montarAta(irParaPerguntas);
+      else if (n === 8) telaPalavra(function () { abrirDebate(8,irParaPerguntas); });
+      else abrirDebate(n,irParaPerguntas);
+    }
+  }
+  toast('Sessão retomada. Os registros recebidos estão em Nota.');
+  return true;
+}
+
 
 /* ── argumento de exclusão (Caps. 4 a 7): só as provas que a história já mostrou ── */
-var EXCL = VP.exclusoes(P, CTX);
-function pistasVistas(cap) { return EXCL.filter(function (e) { return e.cap <= cap; }); }
-function pontosArgumento(a) { if (!a || !a.quem) return 0; if (a.quem === IMP) return -1; return a.pista && a.pista.ids.indexOf(a.quem) >= 0 ? 1 : 0; }
+var EXCL;
+function pistasVistas(cap) {
+  return EXCL.filter(function (e) {
+    return e.cap === cap && fontesEco[e.origem] && fontesEco[e.origem].cap <= cap;
+  });
+}
+function pontosArgumento(a, usados, cap) {
+  if (!a || !a.quem || !a.pista) return 0;
+  var fonte = pistasVistas(cap).filter(function (x) {return x.id === a.pista.id;})[0];
+  if (!fonte) return 0;
+  var chave = a.quem + '|' + fonte.origem;
+  if (usados[chave]) return 0;
+  usados[chave] = true;
+  if (a.quem === IMP) return -1;
+  return fonte.ids.indexOf(a.quem) >= 0 ? 1 : 0;
+}
 function rotuloDe(id) { return id === EU_PAPEL ? 'Você (' + nm(id) + ')' : nm(id); }
 function telaArgumento(cap, depois) {
   var L = pistasVistas(cap), quem = null, pi = null;
+  if (!L.length) { toast('Não chegou uma prova de exclusão neste capítulo.'); depois(); return; }
   function pinta() {
     $('#fechoCorpo').innerHTML = '<p class="kicker">Capítulo ' + cap + ' · argumento de exclusão (opcional)</p><h1 id="fechoTitulo">Quem não pode ter instalado a peça?</h1>' +
       '<p class="lede">Uma vez por capítulo, você pode registrar, só para você: <b>[personagem] não pode ter feito o percurso porque [prova]</b>. Vale +1 se o personagem é inocente e a prova de fato o exclui, e −1 se ele é o impostor. Prova errada para um inocente vale 0.</p>' +
@@ -2455,7 +2728,7 @@ function telaArgumento(cap, depois) {
       '<div class="acoes"><button type="button" id="argRegistrar"' + (quem && pi !== null ? '' : ' disabled') + '>Registrar e seguir</button> <button type="button" class="sec" id="argPular">Pular</button></div>';
     document.querySelectorAll('[data-arg-quem]').forEach(function (b) { b.onclick = function () { quem = b.dataset.argQuem; pinta(); }; });
     document.querySelectorAll('[data-arg-pista]').forEach(function (b) { b.onclick = function () { pi = +b.dataset.argPista; pinta(); }; });
-    $('#argRegistrar').onclick = function () { argumentos[cap] = { quem: quem, pista: L[pi] }; depois(); };
+    $('#argRegistrar').onclick = function () { argumentos[cap] = { quem: quem, pista: L[pi] }; salvar(); depois(); };
     $('#argPular').onclick = function () { depois(); }; $('#fecho').scrollTop = 0;
   }
   pinta();
@@ -2497,21 +2770,31 @@ function iniciarFinal() {
 }
 function acusar() {
   capituloFechado[8] = true; faseFinal = 2;
-  setTimeout(function () { janela('A SUA ACUSAÇÃO', 'Agora é a sua vez. Primeiro, a palavra do seu personagem. Depois, 1 minuto de debate em voz alta e as perguntas finais: quem é o impostor, quem ajudou sem saber e por onde a peça chegou ao distribuidor. A resposta certa só aparece no fim.', function () { abrirFecho(); telaPalavra(function () { abrirDebate(8, irParaPerguntas); }); }); }, TESTE ? 300 : 2500);
+  setTimeout(function () { janela('A SUA ACUSAÇÃO', 'Agora é a sua vez. Primeiro, a palavra do seu personagem. Depois, um minuto para comparar as fontes e as perguntas finais: quem é o impostor, quem ajudou sem saber e por onde a peça chegou ao distribuidor. A resposta certa só aparece no fim.', function () { abrirFecho(); telaPalavra(function () { abrirDebate(8, irParaPerguntas); }); }); }, TESTE ? 300 : 2500);
 }
 function telaPalavra(depois) {
   var tm = [1, 2, 3, 4, 5, 6, 7].map(function (c) { return listaMarcas(c, false); }).join('');
   $('#fechoCorpo').innerHTML = '<p class="kicker">A acusação</p><h1 id="fechoTitulo">Antes das respostas finais.</h1>' +
     '<p class="lede">' + VP.nome('notaria', null, null, true) + ', ou quem guarda a ata esta noite, abriu uma página nova: cada um diz, uma vez e sem interrupção, de quem desconfiou.</p>' +
-    '<h2>A palavra do seu personagem</h2><p class="lede">Na mesa, cada um lê em voz alta o próprio segredo, em primeira pessoa. Este é o seu:</p>' +
+    '<h2>A palavra do seu personagem</h2><p class="lede">Você escolhe se compartilha uma observação, preserva o segredo ou passa a vez. Este trecho é só seu.</p>' +
     '<div class="aviso ouro" style="margin:8px 0 14px">' + meuSegredo() + (verdades.length ? ' ' + verdades.join(' ') : '') + '</div>' +
-    '<p class="lede">Todo mundo na torre tem um segredo, inclusive quem instalou a peça. Por isso a leitura não entrega ninguém: só explica o que confundia a mesa.</p>' +
+    '<p class="lede">Uma omissão pode proteger uma lembrança pessoal. Verifique o que muda a sequência dos fatos.</p>' +
     (tm ? '<details class="marcadas" open><summary style="color:var(--gold);cursor:pointer">📌 Suas falas marcadas</summary>' + tm + '</details>' : '') +
-    '<div class="acoes"><button type="button" id="irDebateFinal">Ir para o debate</button></div>';
-  $('#fecho').scrollTop = 0; $('#irDebateFinal').onclick = depois;
+    '<div class="acoes"><button type="button" id="irDebateFinal">Conferir a ata</button></div>';
+  $('#fecho').scrollTop = 0; $('#irDebateFinal').onclick = function () { montarAta(depois); };
 }
 function depoisDaAcusacao() {
   $('#fechoCorpo').innerHTML = '<p class="kicker">Capítulo 8 · acusação registrada</p><h1 id="fechoTitulo">A sua acusação está na ata.</h1><p class="lede">Agora a mesa reconstrói a noite, no Grupo. Depois vêm a revelação, o placar e o epílogo.</p><div class="acoes"><button type="button" id="ouvirMesa">Ouvir a reconstrução</button></div>';
+  if (!ataEco.anterior) {
+    var r = respostas[8][0], nome = r.opcao == null ? 'Em aberto' : PERGS[8][0].opcoes[r.opcao];
+    $('#ouvirMesa').parentElement.insertAdjacentHTML('beforebegin','<p class="lede">Primeira leitura · ' + seguroEco(nome) +
+      ' · ' + seguroEco(ataEco.serie || 'peça em aberto') + ' · ' + seguroEco(ataEco.sessao || 'sessão em aberto') +
+      '.</p><button type="button" class="voto" id="ecoRever">Rever as fontes e corrigir a ata uma vez</button>');
+    $('#ecoRever').onclick = function () {
+      ataEco.anterior = {nome:nome,posto:ataEco.posto||'',serie:ataEco.serie||'peça em aberto',sessao:ataEco.sessao||'sessão em aberto', duracao:ataEco.duracao||null, teste:ataEco.teste, respostas:respostas[8]};
+      delete respostas[8]; salvar(); montarAta(irParaPerguntas);
+    };
+  }
   $('#ouvirMesa').onclick = function () { fecharFecho(); faseFinal = 3; capituloFechado[8] = false; irPara('grupo'); comecarRoteiro('8b'); };
 }
 
@@ -2538,14 +2821,15 @@ function pintarRevelacao() {
 
 /* ══ Placar, títulos, faro ══ */
 function pontos(r) { var p = r.peso, b = r.confianca === 'certeza' ? (r.certa ? 4 : -4) : r.confianca === 'sem' ? (r.certa ? 2 : -1) : 0; return { pts: b * p, max: 4 * p }; }
-function fmt(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+function fmt(x) { return (Math.round(x * 100) / 100).toString().replace('.', ','); }
 function resumoPartida() {
-  var tot = 0, max = 0, certezas = 0, certezasCertas = 0;
+  var tot = 0, max = 0, certezas = 0, certezasCertas = 0, atencao = 0;
   for (var n = 1; n <= 8; n++) { var R = respostas[n] || [], Pq = PERGS[n] || VP.perguntas(P, n, CTX);
-    Pq.forEach(function (q, i) { if (q.tipo === 'absurda') { var ra = R[i]; if (ra) tot += pontos(ra).pts; return; } max += 4 * q.peso; var r = R[i]; if (r) { tot += pontos(r).pts; if (r.confianca === 'certeza') { certezas++; if (r.certa) certezasCertas++; } } }); }
+    Pq.forEach(function (q, i) { if (q.tipo === 'absurda') { var ra = R[i]; if (ra) atencao += pontos(ra).pts; return; } max += 4 * q.peso; var r = R[i]; if (r) { tot += pontos(r).pts; if (r.confianca === 'certeza') { certezas++; if (r.certa) certezasCertas++; } } }); }
   var faro = 0, primeiro = null, fcCerteza = false;
   Object.keys(apostas).forEach(function (c) { var a = apostas[c]; if (!a || a.confianca !== 'certeza' || !a.personagem) return; if (a.personagem === FC) fcCerteza = true; if (a.personagem === IMP) { faro++; if (primeiro === null || +c < primeiro) primeiro = +c; } else faro--; });
-  var args = Object.keys(argumentos).map(function (c) { return { cap: +c, a: argumentos[c], p: pontosArgumento(argumentos[c]) }; }),
+  var usados = {};
+  var args = Object.keys(argumentos).map(function (c) { return { cap: +c, a: argumentos[c], p: pontosArgumento(argumentos[c],usados,+c) }; }),
       argVal = args.filter(function (x) { return x.p > 0; }).length, argPts = args.reduce(function (s, x) { return s + x.p; }, 0), argImp = args.some(function (x) { return x.p < 0; });
   var sob = (EU_PAPEL === FC || EU_PAPEL === P.D) && args.some(function (x) { return x.a.quem === EU_PAPEL && x.p > 0; });
   var r8 = respostas[8] || [], r4 = respostas[4] || [], ac4 = r4.filter(function (r) { return r.certa; }).length;
@@ -2553,14 +2837,15 @@ function resumoPartida() {
   var titulos = [];
   if (primeiro !== null) titulos.push(['Faro', 'Você apostou certo, com certeza, já no Capítulo ' + primeiro + '.']);
   if (argVal >= 2) titulos.push(['Método', 'Você fez ' + argVal + ' argumentos de exclusão válidos.']);
-  if (ac4 >= 2) titulos.push(['Escuta', 'Você acertou o que o gravador e o poço guardavam.']);
+  var escutou = leiturasEco['f4-1'] || (ESTADO_PECA.c4 && ESTADO_PECA.c4.feito);
+  if (ac4 >= 2 && escutou) titulos.push(['Escuta', 'Você acertou o que o gravador e o poço guardavam.']);
   if (coracao) titulos.push(['Coração', 'Você acertou quem ajudou sem saber e nunca acusou com certeza quem só parecia culpado.']);
-  if (sob) titulos.push(['Sob suspeita', 'O seu personagem parecia culpado, e você defendeu a inocência dele com um argumento válido. +2.']);
+  if (sob) titulos.push(['Sob suspeita', 'O seu personagem parecia culpado, e você defendeu a inocência dele com um argumento válido.']);
   if (falasDitas >= 3) titulos.push(['Voz', 'Você disse no Grupo ' + falasDitas + ' falas do seu personagem.']);
-  var conf = { faro: primeiro !== null && primeiro <= 5, metodo: argVal >= 2 && !argImp, escuta: ac4 >= 2, caderno: !!(r8[0] && r8[0].certa && r8[2] && r8[2].certa) };
+  var conf = { faro: primeiro !== null && primeiro <= 5, metodo: argVal >= 2 && !argImp, escuta: !!escutou && ac4 >= 2, caderno: FONTES_ATA.filter(function(k){return leiturasEco[k];}).length >= 2 && !!ataEco.sessao };
   var treino = (certezas >= 3 && certezasCertas / certezas >= 0.6) ? 'calibração: as suas certezas foram certeiras' : (argVal >= 2 ? 'exclusão: você tirou inocentes do percurso com provas' : 'atenção: guardar o que foi dito e o que os registros mostraram');
-  var final = Math.round((tot + argPts + (sob ? 2 : 0)) * 10) / 10;
-  return { tot: tot, max: max, final: final, certezas: certezas, certezasCertas: certezasCertas, faro: faro, primeiro: primeiro, args: args, argVal: argVal, argPts: argPts, ac4: ac4, coracao: coracao, sob: sob, titulos: titulos, confirmado: ESTILO ? conf[ESTILO] : null, treino: treino };
+  var final = Math.round((tot + argPts + atencao) * 100) / 100, parecer = VP.avaliarAta(P, ataEco, fontesEco, r8);
+  return { tot: tot, max: max, atencao: atencao, parecer: parecer, final: final, certezas: certezas, certezasCertas: certezasCertas, faro: faro, primeiro: primeiro, args: args, argVal: argVal, argPts: argPts, ac4: ac4, coracao: coracao, sob: sob, titulos: titulos, confirmado: ESTILO ? conf[ESTILO] : null, treino: treino };
 }
 var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', FARO_VERSAO = 3;
 function escreverCodigoFaro(R) {
@@ -2595,7 +2880,7 @@ function cartaoFaro(R, codigo) {
   function t(s, x, y, f, c, al) { g.font = f; g.fillStyle = c; g.textAlign = al || 'left'; g.fillText(s, x, y); }
   function quebra(s, x, y, f, c, w, lh) { g.font = f; g.fillStyle = c; g.textAlign = 'left'; var ps = String(s).split(' '), l = ''; ps.forEach(function (p) { var e = l ? l + ' ' + p : p; if (g.measureText(e).width > w && l) { g.fillText(l, x, y); y += lh; l = p; } else l = e; }); if (l) { g.fillText(l, x, y); y += lh; } return y; }
   t('MOSAICO · O ECO DO AMANHÃ', 90, 130, '700 34px sans-serif', '#f0bf8f'); t('Cartão de faro', 90, 200, '800 64px sans-serif', '#eafcff'); t('Partida ' + PARTIDA, 90, 250, '500 28px monospace', '#9fc3c9');
-  var y = 340; t(fmt(R.final) + ' pontos', 90, y, '800 88px sans-serif', '#efc878'); y += 56; t('de ' + fmt(R.max) + ' possíveis nas perguntas', 90, y, '500 30px sans-serif', '#9fc3c9');
+  var y = 340; t(fmt(R.final) + ' pontos', 90, y, '800 88px sans-serif', '#efc878'); y += 56; t('Perguntas ' + fmt(R.tot) + ' / ' + fmt(R.max) + ' · ajustes ' + fmt(R.atencao + R.argPts), 90, y, '500 30px sans-serif', '#9fc3c9');
   y += 90; t('Estilo: ' + (ESTILO ? ESTILOS[ESTILO][0] : 'não declarado') + (ESTILO ? (R.confirmado ? ' · confirmado' : ' · não confirmado') : ''), 90, y, '700 40px sans-serif', '#eafcff');
   y += 70; [['Certezas certas', R.certezasCertas + ' de ' + R.certezas], ['Argumentos de exclusão válidos', String(R.argVal)], ['Primeiro acerto com certeza', R.primeiro === null ? '—' : 'Capítulo ' + R.primeiro]].forEach(function (l) { t(l[0], 90, y, '500 34px sans-serif', '#9fc3c9'); t(l[1], W - 90, y, '700 34px sans-serif', '#eafcff', 'right'); y += 58; });
   y += 30; t('TÍTULOS', 90, y, '700 28px sans-serif', '#f0bf8f'); y += 52;
@@ -2608,7 +2893,7 @@ function mostrarPlacar() {
   var R = resumoPartida(), codigo = escreverCodigoFaro(R), evo = frasesEvolucao(R), linhas = '';
   for (var n = 1; n <= 8; n++) {
     var Rs = respostas[n] || [], Pq = PERGS[n] || VP.perguntas(P, n, CTX), s = 0, m = 0;
-    Pq.forEach(function (q, i) { if (q.tipo !== 'absurda') m += 4 * q.peso; if (Rs[i]) s += pontos(Rs[i]).pts; });
+    Pq.forEach(function (q, i) { if (q.tipo === 'absurda') return; m += 4 * q.peso; if (Rs[i]) s += pontos(Rs[i]).pts; });
     var ap = apostas[n], apTxt = n === 8 ? '' : (ap && ap.personagem ? (ap.personagem === IMP ? '✓ ' : '✗ ') + nm(ap.personagem) : '—');
     linhas += '<tr><td>' + n + '</td><td>' + D.capitulos[n].titulo + '</td><td style="text-align:right">' + fmt(s) + ' / ' + fmt(m) + '</td><td>' + apTxt + '</td></tr>';
   }
@@ -2616,7 +2901,10 @@ function mostrarPlacar() {
   var fin = P8.map(function (q, i) { var r = R8[i], certa = q.multi ? q.certos.map(function (k) { return q.candidatos[k]; }).join(', ') : q.opcoes[0];
     var sua = r ? (r.confianca === 'naosei' || r.opcao === null ? 'Não sei' : (q.multi ? r.opcao.map(function (k) { return q.candidatos[k]; }).join(', ') : q.opcoes[r.opcao])) : '—', pt = r ? pontos(r) : { pts: 0, max: 4 * q.peso };
     return '<div class="debate-fala"><b>' + q.pergunta + '</b><br>Certa: ' + certa + '<br>Sua: ' + sua + ' ' + (r && r.certa ? '✓' : '✗') + ' <span style="color:#efc878">(' + fmt(pt.pts) + ' de ' + fmt(pt.max) + ')</span></div>'; }).join('');
-  var pct = R.max ? Math.max(0, Math.round(R.tot / R.max * 100)) : 0, veredito = pct >= 70 ? 'Uma ata que se sustenta.' : pct >= 40 ? 'Boa leitura, com lacunas.' : pct > 0 ? 'Muita coisa ficou no escuro.' : 'O impostor ganhou esta.';
+  var veredito = R.parecer.texto;
+  if (!resumoCaderno && window.MosaicoCaso) resumoCaderno = window.MosaicoCaso.fecharPartida();
+  var blocoCaderno = resumoCaderno ? '<h2>Caderno de provas</h2><p class="lede">' + seguroEco(resumoCaderno.parecer || resumoCaderno.estado) +
+    ' · ' + seguroEco(resumoCaderno.rota || 'rota aberta') + ' · ' + seguroEco(resumoCaderno.pontos || 0) + ' pontos de investigação à parte.</p>' : '';
   var argTxt = R.args.map(function (x) { return '<p class="lede">Cap. ' + x.cap + ': ' + rotuloDe(x.a.quem) + ' não pode ter feito o percurso porque ' + x.a.pista.txt.replace(/^./, function (c) { return c.toLowerCase(); }).replace(/\.$/, '') + '. <b>' + (x.p > 0 ? '+1, válido' : (x.p < 0 ? '−1: era o impostor' : '0: a prova não o exclui')) + '</b></p>'; }).join('');
   var certas = 0, feitas = 0, apNoImp = 0, apFeitas = 0;
   Object.keys(respostas).forEach(function (c) { (respostas[c] || []).forEach(function (r) { if (!r) return; feitas++; if (r.certa) certas++; }); });
@@ -2625,9 +2913,11 @@ function mostrarPlacar() {
   for (var li = 0; li < 10; li++) los += '<i class="' + (li < nLos ? 'on' : '') + '"></i>';
   function pc(a, b) { return b ? Math.round(a / b * 100) + '%' : '—'; }
   $('#fechoCorpo').innerHTML = '<p class="kicker">Fim do jogo · placar'+(!MP&&window.mosaicoNomeSolo&&mosaicoNomeSolo()?' de '+mosaicoNomeSolo():'')+'</p><h1 id="fechoTitulo" class="pv-numero">' + fmt(R.final) + '<small style="display:block;font:600 13px var(--termfont);letter-spacing:.3em;-webkit-text-fill-color:#c9b38a;margin-top:12px">PONTOS</small></h1>' +
-    '<p class="pv-escala">DE ' + fmt(R.max) + ' POSSÍVEIS</p><div class="pv-losangos" aria-hidden="true">' + los + '</div><p class="pv-veredito">' + veredito + '</p>' +
+    '<p class="pv-escala">PERGUNTAS · ' + fmt(R.tot) + ' DE ' + fmt(R.max) + '</p><div class="pv-losangos" aria-hidden="true">' + los + '</div><p class="pv-veredito">' + veredito + '</p>' +
     '<div class="pv-stats"><div><small>Perguntas certas</small><b>' + certas + '/' + feitas + '</b><em>' + pc(certas, feitas) + '</em></div><div class="imp"><small>Apostas no impostor</small><b>' + apNoImp + '/' + apFeitas + '</b><em>' + pc(apNoImp, apFeitas) + '</em></div><div><small>Exclusões válidas</small><b>' + R.argVal + '</b><em>' + (R.argPts > 0 ? '+' : '') + R.argPts + ' pts</em></div><div><small>Certezas certeiras</small><b>' + R.certezasCertas + '/' + R.certezas + '</b><em>calibração</em></div></div>' +
-    '<p class="lede">Perguntas: ' + fmt(R.tot) + ' de ' + fmt(R.max) + '.' + (R.args.length ? ' Argumentos de exclusão: ' + (R.argPts > 0 ? '+' : '') + R.argPts + '.' : '') + (R.sob ? ' Sob suspeita: +2.' : '') + ' Uma boa noite fica a partir de ' + fmt(Math.round(R.max / 2)) + '.</p>' +
+    '<p class="lede">Perguntas: ' + fmt(R.tot) + ' de ' + fmt(R.max) + '.' + (R.args.length ? ' Argumentos de exclusão: ' + (R.argPts > 0 ? '+' : '') + R.argPts + '.' : '') + ' Atenção à parte · ' + fmt(R.atencao) + '.</p>' + blocoCaderno +
+    (ataEco.anterior ? '<p class="lede">Primeira leitura · ' + seguroEco(ataEco.anterior.nome) + ' · ' + seguroEco(ataEco.anterior.serie) + ' · ' + seguroEco(ataEco.anterior.sessao) + '. A revisão vale para o placar.</p>' : '') +
+    '<p class="lede">Sua ata · ' + seguroEco(ataEco.serie || 'peça em aberto') + ' · ' + (ataEco.posto ? nm(ataEco.posto) : 'posto em aberto') + ' · ' + seguroEco(ataEco.sessao || 'sessão em aberto') + ' · ' + (ataEco.duracao ? fmt(ataEco.duracao) + ' s' : 'tempo em aberto') + '. Mínimo calculado para ' + nm(P.I) + ' · 194 + 2 × ' + E[P.I].t + ' = ' + (194 + 2 * E[P.I].t) + ' s. ' + (ESTADO_PECA.c8 && ESTADO_PECA.c8.feito ? 'Você conferiu o isolamento.' : 'A torre executou o isolamento de segurança.') + '</p>' +
     '<div class="pv-imp"><div style="width:46px;height:46px;flex:0 0 46px">' + avatarDe(SLOT_DE[IMP], 46) + '</div><div><small>REVELAÇÃO · IMPOSTOR</small><b>' + nm(IMP) + '</b><span>Ajudou sem saber: ' + nomeMin(AJ) + ' · Parecia culpado: ' + nomeMin(FC) + '</span></div></div>' +
     (MP ? '<div id="mpPlacar"></div>' : '') +
     '<h2>As perguntas finais</h2><div class="debate-falas">' + fin + '</div>' +
@@ -2641,26 +2931,27 @@ function mostrarPlacar() {
     '<h2>Cartão e código de faro</h2><p class="lede">Guarde o cartão. O código resume os seus números: digite-o no começo da próxima partida deste caso para ver a sua evolução. ' + (MP ? 'O código e o cartão ficam só neste aparelho; para a mesa vai só o placar.' : 'Nada disso vai para servidor.') + '</p>' +
     '<p class="lede" style="font:800 22px var(--termfont);color:#efc878;letter-spacing:.06em" id="codigoFaro">' + codigo + '</p>' +
     '<img id="cartaoImg" alt="Cartão de faro" style="width:100%;max-width:420px;border-radius:12px;border:1px solid #2b6470;display:block;margin:0 0 10px">' +
-    '<div class="acoes"><button type="button" id="baixarCartao">Salvar o cartão</button><button type="button" id="irEpilogo">Epílogo</button>' + (MP ? '' : '<button type="button" class="sec" id="placarDeNovo">Jogar de novo, outra partida</button>') + '<button type="button" class="sec" id="placarFicar">Rever o Grupo</button></div>';
+    '<div class="acoes"><button type="button" id="baixarCartao">Salvar o cartão</button><button type="button" id="irEpilogo">Epílogo</button>' + (MP && !MPCFG.mestre ? '' : '<button type="button" class="sec" id="reabrirEco">' + (MP ? 'Reabrir em nova sala · ' + HUMANOS + ' participantes' : 'Reabrir este caso') + '</button><button type="button" class="sec" id="placarDeNovo">Investigar outro caso</button>') + '<button type="button" class="sec" id="placarFicar">Rever o Grupo</button></div>';
   abrirFecho(); $('#fecho').classList.add('fim'); $('#fecho').scrollTop = 0;
   if (MP) { mpFimDaPartida(R); mpPintarPlacar(); }
   try { var url = cartaoFaro(R, codigo); $('#cartaoImg').src = url; $('#baixarCartao').onclick = function () { var a = document.createElement('a'); a.href = url; a.download = 'cartao-de-faro-' + PARTIDA + '.png'; document.body.appendChild(a); a.click(); a.remove(); }; } catch (e) { $('#cartaoImg').remove(); $('#baixarCartao').remove(); }
   salvar({ final: R.final, codigo: codigo });
   $('#placarFicar').onclick = function () { fecharFecho(); };
   $('#irEpilogo').onclick = pintarEpilogo;
-  if ($('#placarDeNovo')) $('#placarDeNovo').onclick = function () { try { sessionStorage.removeItem('vci:partida'); } catch (e) {} var u = new URL(location.href); ['partida', 'papel', 'impostor'].forEach(function (k) { u.searchParams.delete(k); }); location.href = u.toString(); };
+  if ($('#placarDeNovo')) $('#placarDeNovo').onclick = function () { reiniciarEco(true); };
+  if ($('#reabrirEco')) $('#reabrirEco').onclick = function () { reiniciarEco(false); };
   window.__vcPlacar = R;
 }
 function pintarEpilogo() {
   var ops = ['Quem a viveu', 'Quem a guardou', 'Ninguém: ela mesma, se puder pedir'];
   $('#fechoCorpo').innerHTML = '<p class="kicker">Epílogo · 06h00</p><h1 id="fechoTitulo">Ninguém tomou o silêncio por autorização.</h1>' +
     '<p class="lede">Às seis, as portas da torre abriram e o ar entrou com cheiro de concreto molhado. O elevador desceu vazio do ponto em que parara. No Átrio, alguém perguntou se podia reproduzir a cozinha. A Presidente demorou a responder. A leitora permaneceu desligada.</p>' +
-    D.fim.contracapa.map(function (t) { return '<p class="lede term" style="font-size:14px">' + t + '</p>'; }).join('') +
+    VP.epilogo(P).map(function (t) { return '<p class="lede term" style="font-size:14px">' + t + '</p>'; }).join('') +
     '<h2>Sem pontos</h2><p class="lede">' + D.fim.valor[0].split('?')[0] + '?</p>' +
     '<div class="opcoes">' + ops.map(function (o, i) { return '<button type="button" class="op" data-valor="' + i + '"><i>' + 'ABC'[i] + '</i><span>' + o + '</span></button>'; }).join('') + '</div>' +
     '<p class="lede">Leve a pergunta para a mesa. Ela não vale pontos.</p><div class="acoes"><button type="button" id="fimJogo">Fim</button></div>';
   document.querySelectorAll('[data-valor]').forEach(function (b) { b.onclick = function () { document.querySelectorAll('[data-valor]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
-  $('#fimJogo').onclick = function () { fecharFecho(); janela('FIM', 'Obrigado por jogar. A partida ' + PARTIDA + ' terminou.' + (MP ? '' : ' Para outra partida, toque em “Jogar de novo” no placar ou recarregue a página.')); };
+  $('#fimJogo').onclick = mostrarPlacar;
   $('#fecho').classList.add('fim'); $('#fecho').scrollTop = 0; window.__vcEpilogo = true;
 }
 
@@ -2669,6 +2960,7 @@ var abFeita = false, fimAb = null;
 function inicioDoJogo() {
   if (abFeita) return; abFeita = true; var ab = $('#abertura'); if (ab) ab.remove();
   if (GRUPO && !MP) { vciCarregarSala(); return; }
+  if (!MP && estadoEco && restaurarEco(estadoEco.cap)) return;
   ['grupo', 'privadas', 'suspeitos'].forEach(function (a) { document.querySelector('[data-aba="' + a + '"]').classList.add('muda'); });
   irPara('ra'); glow('ra', true); pintarGrupo(); pintarEnvios();
   janela('PARA COMEÇAR', 'Toque em RA. A noite começa no alto da torre: abra a maquete e entre no 12B, o andar de escritórios, onde ficaram os terminais; lá você conhece as quatro telas do jogo. Ao lado da maquete, a planta mostra onde você está. As duas ficam disponíveis o jogo todo e vão para a mesa em realidade aumentada.');
@@ -2688,11 +2980,14 @@ function filmeAbertura() {
 /* Bem-vindo / Bem-vinda / Tanto faz, no solo: a mesma pergunta da sala do grupo, na capa */
 function comForma(depois) {
   if (fixarFormas.feito) { depois(); return; }
+  var guardada;
+  try { guardada = sessionStorage.getItem('vci:reabrir:' + PARTIDA); } catch (_) {}
+  if (guardada === 'f' || guardada === 'm') { fixarFormas(guardada); depois(); return; }
   var F = $('#abFormas'); F.hidden = false; $('#abComecar').hidden = true; $('#abPular').hidden = true;
   F.querySelectorAll('[data-forma]').forEach(function (b) { b.onclick = function () {
     F.querySelectorAll('[data-forma]').forEach(function (x) { x.classList.toggle('on', x === b); });
     try { localStorage.setItem('vci:forma', b.dataset.forma); } catch (e) {}
-    fixarFormas(b.dataset.forma); setTimeout(function () { F.hidden = true; $('#abPular').hidden = false; depois(); }, 260);
+    fixarFormas(estadoEco && estadoEco.forma || b.dataset.forma); setTimeout(function () { F.hidden = true; $('#abPular').hidden = false; depois(); }, 260);
   }; });
   try { var ult = localStorage.getItem('vci:forma'); var bu = ult && F.querySelector('[data-forma="' + ult + '"]'); if (bu) bu.classList.add('ultima'); } catch (e) {}
 }
@@ -2717,7 +3012,7 @@ function mpRecebeMsgs(lista) {
   lista.sort(function (a, b) { return (a.ms || 0) - (b.ms || 0); }).forEach(function (m) {
     if (m.de === mpUid || (m.ms || 0) < mpInicio - 3000) return;
     var de = m.slot; if (!de || !HUM_SLOT[de] || de === EU) return;
-    var b = { de: de, h: hora() }; if (m.txt) b.txt = m.txt; if (m.anexo) { b.anexo = m.anexo; if (m.img) b.img = m.img; }
+    var b = { de: de, h: hora() }; if (m.txt) b.txt = seguroEco(m.txt); if (m.anexo) { b.anexo = seguroEco(m.anexo).replace(/"/g,'&quot;'); if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.img||'')) b.img = m.img; }
     if (m.para === 'grupo') { grupo.push(b); if (aba === 'grupo') pintarGrupo(); else glow('grupo', true); if (m.txt && m.cap === capitulo && chipsDe(ID_DE[de]).indexOf(m.txt) >= 0) replicaGrupo(m.txt); }
     else if (m.para === EU) { if (!privadas[de]) privadas[de] = { nao: 0, msgs: [] }; privadas[de].msgs.push(b); privadas[de].ordem = ++ordemPriv; if (!(aba === 'privadas' && abertaPriv === de)) privadas[de].nao++; if (abertaPriv === de) pintarConv(); pintarListaPriv(); }
   });
@@ -2728,7 +3023,7 @@ function mpFaixa(txt) {
   if (!el) { el = document.createElement('div'); el.id = 'mpFaixa'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9000;padding:12px 14px;border-radius:12px;border:1px solid #3fb6c4;background:#0b1a20;color:#c9f6fb;font:600 14px/1.4 var(--sans);box-shadow:0 10px 30px #000a;text-align:center'; document.body.appendChild(el); }
   el.textContent = txt;
 }
-function mpPronto(n) { mpEsperando = n; if (n === 0) mpPassouPrologo = true; irPara('grupo'); mpSala().atualizarEu({ etapa: n }); mpChecar(mpSala().sala, mpSala().jogadores); }
+function mpPronto(n) { mpEsperando = n; salvar(); if (n === 0) mpPassouPrologo = true; irPara('grupo'); mpSala().atualizarEu({ etapa: n }); mpChecar(mpSala().sala, mpSala().jogadores); }
 function mpChecar(room, players) {
   if (!MP || !room || !room.oi) return; if (room.ativa === false) { mpFaixa('O Mestre encerrou a sala.'); return; }
   var n = room.cap ? room.cap.n : 0; if (n > mpCapAplicado) mpAplicarCap(room.cap);
@@ -2737,20 +3032,22 @@ function mpChecar(room, players) {
   var mestre = mpSala().papel === 'master', prox = n + 1, alvo = prox === 8 ? 'o capítulo final' : 'o Capítulo ' + prox;
   if (mpEsperando !== null && mpEsperando >= n) mpFaixa(prontos >= total ? (mestre ? 'Todos prontos. Comece ' + alvo + ' pelo botão Sala.' : 'Todos prontos. Aguardando o Mestre abrir ' + alvo + '.') : 'Aguardando a mesa: ' + prontos + ' de ' + total + ' prontos para ' + alvo + '.' + (mestre ? ' Pelo botão Sala você pode começar sem esperar.' : ''));
   if (!mestre || n >= 8) return;
-  function abrir() { if (mpAvancando[prox]) return; mpAvancando[prox] = true; mpSala().acao(null); mpSala().atualizarSala({ cap: { n: prox, t0Ms: Date.now() + 2500 } }); }
+  function abrir() { if (mpAvancando[prox]) return; if (prontos < total && !confirm('Ainda faltam ' + (total-prontos) + ' participante(s). Avançar agora encerra as respostas pendentes. Continuar?')) return; mpAvancando[prox] = true; mpSala().acao(null); mpSala().atualizarSala({ cap: { n: prox, t0Ms: Date.now() + 2500 } }); }
   if (prontos >= total && room.ritmo !== 'conduzido') { abrir(); return; }
   if (prontos > 0) mpSala().acao({ rotulo: prox === 8 ? 'Abrir o capítulo final' : 'Começar o Capítulo ' + prox, texto: prontos + ' de ' + total + ' prontos para ' + alvo + '.' + (prontos >= total ? '' : ' Quem ainda não terminou entra direto.'), aoTocar: abrir });
   else mpSala().acao(null);
 }
 function mpEncerrarLocal() {
+  window.MosaicoCaso?.fechar?.();
   if (capitulo >= 1 && capitulo <= 7) { capituloFechado[capitulo] = true; if (!apostas[capitulo]) apostas[capitulo] = apostaAtual(); }
-  $('#janela').hidden = true; $('#telaRA').hidden = true; fecharFolha(); fecharFecho(); if (window.VCMaquete && VCMaquete.aberta()) VCMaquete.fechar(); if (window.VCObjeto && VCObjeto.aberto()) VCObjeto.fechar(true); if (window.VCTrava) VCTrava.fechar();
+  filaJanelas = []; $('#janela').hidden = true; $('#telaRA').hidden = true; fecharFolha(); fecharFecho(); if (window.VCMaquete && VCMaquete.aberta()) VCMaquete.fechar(); if (window.VCObjeto && VCObjeto.aberto()) VCObjeto.fechar(true); if (window.VCTrava) VCTrava.fechar();
 }
-function mpAplicarCap(cap) { var n = cap.n; mpCapAplicado = n; mpEsperando = null; mpFaixa(null); setTimeout(function () { if (capitulo === 0 && !mpPassouPrologo) { mpRetomar(n); return; } mpEncerrarLocal(); irPara('grupo'); comecarCapitulo(n); }, Math.max(0, (cap.t0Ms || 0) - Date.now())); }
+function mpAplicarCap(cap) { var n = cap.n; mpCapAplicado = n; mpEsperando = null; mpFaixa(null); setTimeout(function () { if (mpCapAplicado !== n) return; if (capitulo === 0 && !mpPassouPrologo) { mpRetomar(n); return; } mpEncerrarLocal(); irPara('grupo'); comecarCapitulo(n); }, Math.max(0, (cap.t0Ms || 0) - Date.now())); }
 function mpRetomar(n) {
   var ab = $('#abertura'); if (ab) ab.remove(); $('#janela').hidden = true; fecharFecho();
   ['grupo', 'privadas', 'suspeitos', 'ra'].forEach(function (a) { document.querySelector('[data-aba="' + a + '"]').classList.remove('muda'); });
   prologo.planta = prologo.ondeEstou = prologo.papeis = prologo.grupo = true; mpPassouPrologo = true; estiloVisto = true;
+  if (estadoEco && restaurarEco(n)) return;
   irPara('grupo'); comecarCapitulo(n);
   janela('A MESA SEGUIU', n === 1 && mpCapAplicado === 1 ? 'O Mestre abriu o Capítulo 1. O prólogo fica para outra vez; a planta continua na aba RA.' : 'Você voltou à mesa no meio da partida. O jogo retoma no ' + (n === 8 ? 'capítulo final' : 'Capítulo ' + n) + '.');
 }
@@ -2767,7 +3064,7 @@ function mpPintarPlacar() {
   if ((m = melhores(function (r) { return r.argVal; }))) tit.push(['Método', lista(m.quem) + ': mais argumentos de exclusão válidos (' + m.v + ').']);
   if ((m = melhores(function (r) { return r.ac4; }))) tit.push(['Escuta', lista(m.quem) + ': mais acertos sobre o gravador e o poço (' + m.v + ').']);
   var co = feitos.filter(function (x) { return x.r.coracao; }); if (co.length) tit.push(['Coração', lista(co) + ': acertou quem ajudou sem saber e nunca acusou com certeza quem só parecia culpado.']);
-  var so = feitos.filter(function (x) { return x.r.sob; }); if (so.length) tit.push(['Sob suspeita', lista(so) + ': parecia culpado e defendeu a própria inocência com um argumento válido. +2.']);
+  var so = feitos.filter(function (x) { return x.r.sob; }); if (so.length) tit.push(['Sob suspeita', lista(so) + ': parecia culpado e defendeu a própria inocência com um argumento válido.']);
   el.innerHTML = '<h2>A mesa</h2><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:#f0bf8f"><td></td><td>Jogador</td><td>Personagem</td><td style="text-align:right">pontos</td></tr>' + linhas + '</table>' +
     (Dd.falta > 0 ? '<p class="lede">Aguardando ' + Dd.falta + (Dd.falta > 1 ? ' jogadores' : ' jogador') + ' terminar a acusação.</p>' : '') + (tit.length ? '<h2>Títulos da mesa</h2>' + tit.map(function (t) { return '<p class="lede"><b>' + t[0] + '.</b> ' + t[1] + '</p>'; }).join('') : '');
   mpPintarPodio();
@@ -2796,7 +3093,19 @@ function mpIniciar(d) { mpUid = mpSala().uid; mpLigado = true; mpSala().ouvirCol
 if (GRUPO && !MP) window.DragonSalaAntesDeIniciar = function (ctx) {
   var ps = (ctx.players || []).slice(), N = ps.length; if (N < 1) throw new Error('Ninguém na sala.');
   if (N > 12) { alert('A mesa aceita até 12 jogadores.'); throw new Error('Jogadores demais.'); }
-  var semente = 'S-' + ctx.code + '-' + Date.now().toString(36).toUpperCase(), r = VP.gerador(semente + '|sala'), p = VP.montar(semente, { humanos: N });
+  var semente = 'S-' + ctx.code + '-' + Date.now().toString(36).toUpperCase(), r = VP.gerador(semente + '|sala'), p = VP.montar(semente, { humanos: N, perspectiva:false });
+  if (Q.get('reabrir') === '1') {
+    var anterior;
+    try { anterior = JSON.parse(sessionStorage.getItem('vci:grupoAnterior')); } catch (_) {}
+    if (!anterior || !anterior.partida || anterior.humanos !== N) {
+      var aviso = anterior ? 'A mesma ocorrência precisa de ' + anterior.humanos + ' participantes. Para mudar o tamanho da sala, investigue outro caso.' : 'Ocorrência anterior indisponível neste aparelho. Abra outro caso.';
+      alert(aviso); throw new Error(aviso);
+    }
+    // A semente reproduz lugares, horários e laudos. A nova sala só redistribui os participantes.
+    var ret = VP.montar(anterior.partida, {humanos:N, perspectiva:false}), alocados = {};
+    VP.misturar(ps, r).forEach(function (pl, i) { alocados[pl.id] = ret.humanos[i]; });
+    return {oi:{partida:anterior.partida, humanos:N, papeis:alocados, formas:anterior.formas || {}, teste:TESTE}};
+  }
   var papeis = {}, formas = {}; VP.misturar(ps, r).forEach(function (pl, i) { papeis[pl.id] = p.humanos[i]; formas[p.humanos[i]] = pl.forma === 'f' || pl.forma === 'm' ? pl.forma : 'n'; });
   return { oi: { partida: semente, humanos: N, papeis: papeis, formas: formas, teste: TESTE } };
 };
@@ -2825,7 +3134,7 @@ window.addEventListener('mosaico-room-ready', function (e) {
 if (MP) { vciCarregarSala(); inicioDoJogo(); }
 
 /* ── ganchos de teste (validação automática) ── */
-window.VCMesa = {
+if (TESTE) window.VCMesa = {
   partida: P, papel: EU_PAPEL, numero: EU, impostor: IMP, humanos: Object.keys(HUM), presentes: PRESENTES,
   estado: function () { return { cap: capitulo, tRot: tRot, iRot: iRot, nRot: ROT.length, grupo: grupo.length, resta: resta, envios: envios, inv: INVENTARIO.length, fase: faseFinal, fechado: !!capituloFechado[capitulo], respostas: respostas, apostas: apostas, prologo: prologo }; },
   grupoTexto: function () { return grupo.map(function (m) { return m.sis ? '[N] ' + limpo(m.sis) : m.suaFala ? '[SUA] ' + m.suaFala : m.de ? m.de + ': ' + (m.txt || m.anexo || '') : (m.dia || ''); }); },

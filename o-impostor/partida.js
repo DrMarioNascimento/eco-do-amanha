@@ -6,6 +6,44 @@
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./dados.js') : g.VC_DADOS;
 
+  /* O banco gerado permanece intacto. Este caderno substitui a narração que
+     antes entregava a solução e vincula as peças da mesma ocorrência. */
+  D = JSON.parse(JSON.stringify(D));
+  function trecho(cap, n) {
+    return D.roteiro[cap].filter(function (x) { return x.p === n; })[0];
+  }
+  function registro(id, fontes, texto) {
+    var f = D.fatos.filter(function (x) { return x.id === id; })[0];
+    f.fontes = fontes;
+    if (texto) f.txt = texto;
+  }
+  D.eventos['8a'] = D.eventos[8].slice();
+  delete D.eventos[8];
+  trecho(0, 22).txt += '‖Cada pessoa preparava o cartucho no próprio posto e autorizava a escrita com um toque presencial. A bancada central confirmava a operação quinze segundos depois. Uma vez armado, o cartucho em mãos recebia a gravação pela rede interna. O comprovante guardava a hora do toque e a da confirmação.';
+  trecho(6, 40).txt = 'A fila da impressora liberou dois relatórios.‖{desm2}\n{arquiteta} deixou uma régua sobre a planta.‖Da retirada da chave à devolução, cento e noventa e quatro segundos. Faltavam a ida do posto ao armário e a volta.‖{documentarista} anotou as duas interrupções e puxou um risco por baixo.‖{S6frase}Em qual dos intervalos alguém teria tempo de ir e voltar?';
+  trecho(7, 4).txt = 'Na tela da bancada, as consultas e a escrita ocupavam linhas semelhantes. {documentarista} leu as horas em voz baixa. {arquiteta} pediu que guardassem o código exato do cartucho e a identificação da sessão em folhas separadas. Uma etiqueta azul não distinguia as duas peças.';
+  trecho(7, 8).txt = 'O pendrive lacrado da presença saiu da gaveta.‖Os sensores registraram {S7a} {postoem:S7a} e {S7b} {postoem:S7b} durante a janela inteira.‖A folha de atribuição ligava cada sessão a um posto. A operação estava em outro livro.';
+  trecho(7, 9).txt = 'A janela de conferência ia das 20h20 às 20h34.‖O armário registrara a retirada da chave às 20h25min33s e a devolução às 20h28min47s.‖A gaveta chiou às 20h26. A instalação exigia quarenta segundos. O estalo da grade veio às 20h28min41s.';
+  trecho(7, 10).txt = 'O relógio da bancada registrou o comando presencial às 20h23min15s e o fim da escrita às 20h23min30s. O protocolo permitia seguir com a peça logo após o toque. No Mirante, quinze segundos mudariam o alcance de um álibi.';
+  trecho(7, 12).txt = '— Uma pessoa pode sair por outro motivo — disse {documentarista}. — Alguém filmou a instalação?\nNenhuma mão se levantou. Era preciso ligar uma peça, uma sessão e um intervalo. Cada um tinha a sua origem.';
+  trecho(7, 15).txt = 'Na última linha do painel ficaram três espaços em branco. Ao lado, uma objeção a testar.‖Quem passara o acesso e quem retirara o objeto às {hora_fc} respondiam por gestos distintos.‖Qual dos registros permite ir além da suspeita?';
+  trecho('8a', 2).txt = trecho('8a', 2).txt.replace('os três gramas', 'os {peso_ext} gramas');
+  trecho('8b', 4).txt = trecho('8b', 4).txt.replace('assinada às 20h23min30s', 'assinada às 20h23min15s e concluída às 20h23min30s');
+  D.fim.contracapa = D.fim.contracapa.map(function (t) { return t.replace('quarenta e dois segundos', '{atraso_ext} segundos'); });
+  registro('f3-5', ['inst:balanca','inst:lupa'], 'Cartucho da Central · {serie}. Ponte de cobre, {peso} g a mais. A mídia pessoal pesa 18 g e não tem ponte.');
+  registro('f4-4', ['inst:postos-4']);
+  registro('f5-4', ['inst:historico-acesso','inst:postos-5']);
+  registro('f6-4', ['inst:postos-6'], 'Relatórios de atividade · {desm2}‖{S6frase}Compare os dois intervalos com a planta. Uma máquina pode continuar ligada na ausência da pessoa.');
+  registro('f7-1', ['inst:bancada'], 'Livro da bancada · {operacoes}');
+  registro('f7-4', ['inst:presenca-lacrada'], 'Postos ocupados por toda a janela · {S7}.‖{atribuicao}');
+  registro('f8-4', ['inst:ata-final']);
+  D.perguntas.forEach(function (q) {
+    if (q.id === 'q7-1') q.txt = 'Quais postos o pendrive deste capítulo confirmou como ocupados durante toda a janela? Marque todos.';
+    if (q.id === 'q7-3') q.txt = 'Quais origens permitem testar o vínculo com a instalação?';
+    if (q.id === 'q8-1') q.txt = 'A quem você atribui a instalação do cartucho clandestino?';
+  });
+  D.opcoes['q7-3'] = ['Peça, sessão e presença registrada.', 'Peça, credencial de acesso e cargo.', 'Lote, fotografia e cor da caixa.', 'Sessão, cópia do livro e motivo.'];
+
   /* ── sorteio com semente (o mesmo gerador das outras mesas) ── */
   function gerador(semente) {
     semente = String(semente); var h = 1779033703 ^ semente.length;
@@ -60,8 +98,43 @@
     var ro = gerador(semente + '|ordem');
     p.ordemDI = ro() < 0.5 ? ['D', 'I'] : ['I', 'D'];
     p.ordem3 = misturar([I, Dd, S7[0]], ro);
+    /* Sorteio separado mantém a mesma ocorrência se mudar o ponto de vista. */
+    if (humanos === 1 && o.perspectiva !== false) {
+      var observador = inoc.filter(function (c) { return c !== A && c !== F && c !== Dd; });
+      var rp = gerador(semente + '|perspectiva');
+      var perfis = [A, F, Dd, observador[Math.floor(rp() * observador.length)]];
+      p.humanos = [perfis[Math.floor(rp() * perfis.length)]];
+    }
+    p.livro = livro(p);
     return p;
   }
+
+  /* Os números das etiquetas e das sessões são independentes e não
+     codificam o papel da pessoa. Uma segunda escrita é apenas um ensaio. */
+  function livro(p) {
+    var r = gerador(p.semente + '|livro');
+    var sessoes = misturar(['B','F','H','J','M','P','R','T','W','X'],r);
+    var series = misturar(['31','47','53','68','72','85','94','26'],r);
+    var postos = misturar([p.I, p.D, p.S7[0], p.S7[1]],r);
+    return postos.map(function (c, i) {
+      var j = c === p.I ? janela(p,c) : c === p.D ? [p.D_ini,p.D_ini + E[c].aus[1]] : null;
+      return { pessoa: c, sessao: sessoes[i] + (100 + Math.floor(r()*900)),
+        serie: 'CT-' + series[i] + '-' + (10 + Math.floor(r()*90)), inicio: j && j[0], fim: j && j[1],
+        acao: c === p.I || c === p.S7[0] ? 'escrita' : 'consulta' };
+    });
+  }
+  function etiqueta(p) { return p.livro.filter(function (a) { return a.pessoa === p.I; })[0]; }
+  function operacoes(p) {
+    return misturar(p.livro,gerador(p.semente+'|operacoes')).map(function (a) {
+      return a.sessao + ' · ' + a.acao + ' · ' + a.serie;
+    }).join(' / ') + '. Escritas em lote, das 20h23min15s às 20h23min30s.';
+  }
+  function atribuicao(p) {
+    return p.livro.map(function (a) {
+      return a.sessao + ' · ' + E[a.pessoa].posto + ' · ' + (a.inicio ? 'saída ' + hora(a.inicio) + ', retorno ' + hora(a.fim) : 'ocupado') + '.';
+    }).join(' ');
+  }
+  function epilogo(p) { return D.fim.contracapa.map(function (t) { return macros(t,p); }); }
 
   /* ── números e horas ── */
   function hms(h, m, s) { return h * 3600 + m * 60 + (s || 0); }
@@ -112,6 +185,9 @@
   function macros(t, p) {
     var G = D.geo;
     var M = {
+      serie: function () { return etiqueta(p).serie; },
+      operacoes: function () { return operacoes(p); },
+      atribuicao: function () { return atribuicao(p); },
       DI: function () { return p.ordemDI.map(function (r) { return '{' + p[r] + '}'; }).join(' e '); },
       desm2: function () {
         return p.ordemDI.map(function (r) {
@@ -264,7 +340,7 @@
         var cands = misturar(p.elenco, r); P.multi = true; P.candidatos = cands.map(function (c) { return rotulo(c, ctx); });
         P.certos = cands.map(function (c, i) { return p[k].indexOf(c) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }); P.ids = cands;
       } else if (k === 'I') P.opcoes = [p.I].concat(p.elenco.filter(function (c) { return c !== p.I && c !== ctx.eu; })).map(function (c) { return rotulo(c, ctx); });
-      else if (k === 'A') P.opcoes = [p.A].concat(p.elenco.filter(function (c) { return c !== p.A && c !== p.I; })).map(function (c) { return rotulo(c, ctx); });
+      else if (k === 'A') P.opcoes = [p.A].concat(p.elenco.filter(function (c) { return c !== p.A; })).map(function (c) { return rotulo(c, ctx); });
       else if (E[p[k]]) P.opcoes = [p[k]].concat(outros(p[k], 3)).map(function (c) { return rotulo(c, ctx); });
       else if (k === 'atraso') P.opcoes = [p.atraso].concat(misturar([38, 40, 42, 44, 46].filter(function (x) { return x !== p.atraso; }), r).slice(0, 3)).map(function (x) { return x + ' segundos'; });
       else if (k === 'peso') P.opcoes = [p.peso].concat([1, 2, 3, 4, 5].filter(function (x) { return x !== p.peso; }).slice(0, 3)).map(function (x) { return x + (x > 1 ? ' gramas' : ' grama'); });
@@ -283,7 +359,7 @@
   function registros(p, cap, ctx) {
     return D.fatos.filter(function (f) { return f.cap === cap; }).map(function (f) {
       var l = render(f.txt.replace(/\{S4\}|\{S5\}|\{S6\}|\{S7\}/g, function (m) { return '{lista:' + m.slice(1, -1) + '}'; }), p, ctx);
-      return { id: f.id, eixo: f.eixo, ess: f.ess, txt: l.map(function (x) { return x.txt; }).join(' ') };
+      return { id: f.id, eixo: f.eixo, ess: f.ess, fontes: f.fontes.slice(), txt: l.map(function (x) { return x.txt; }).join(' ') };
     });
   }
 
@@ -293,9 +369,19 @@
     p.S4.forEach(function (c) { o.push({ cap: 4, ids: [c], tpl: D.alibi[c] }); });
     p.S5.forEach(function (c) { o.push({ cap: 5, ids: [c], tpl: D.alibi[c] }); });
     p.S6.forEach(function (c) { o.push({ cap: 6, ids: [c], tpl: 'Os registros da noite fecharam {' + c + '} fora do percurso.' }); });
-    o.push({ cap: 6, ids: [p.D], tpl: '{' + p.D + '} saiu do posto só por ' + E[p.D].aus[1] + ' segundos, curto demais para o percurso.' });
+    // Os dois intervalos entram no mesmo formato. É o jogador que compara
+    // o tempo com a planta e decide se a pessoa poderia completar o trajeto.
+    p.ordemDI.forEach(function (papel) {
+      var c = p[papel], j = janela(p,c);
+      var tempo = c === p.D ? E[c].aus[1] : j[1] - j[0];
+      o.push({ cap: 6, ids: c === p.D ? [c] : [], tpl: 'O registro ' + '{de:' + c + '} mostra ' + tempo + ' s fora do posto. O percurso exige 194 s mais ' + E[c].t + ' s em cada sentido.' });
+    });
     p.S7.forEach(function (c) { o.push({ cap: 7, ids: [c], tpl: 'A presença lacrada situou {' + c + '} ' + D.postoem[c] + ' durante a janela inteira.' }); });
-    o.forEach(function (x) { x.txt = render(x.tpl, p, ctx).map(function (l) { return l.txt; }).join(' '); });
+    /* Acrescentar indícios inconclusivos dos dois postos impede que
+       a própria lista de opções se torne um gabarito dos inocentes. */
+    o.push({cap:6, ids:[], tpl:'O painel permaneceu ativo entre 20h20 e 20h34. Havia tarefas automáticas.'});
+    o.push({cap:7, ids:[], tpl:'O cadastro indicava o posto de cada pessoa. Não havia registro de saída pela porta da escada.'});
+    o.forEach(function (x, i) { x.origem='f'+x.cap+'-4'; x.id=x.origem+'-'+i; x.txt = render(x.tpl, p, ctx).map(function (l) { return l.txt; }).join(' '); });
     return o;
   }
 
@@ -303,7 +389,7 @@
   function revelacao(p, ctx) {
     var I = p.I, j = janela(p, I), t = E[I].t, d = D.desm[I];
     var B = [
-      ['O que fez', '{I} gravou a configuração na bancada às 20h23min30s, montou a ponte de cobre e levou o cartucho ao distribuidor da Central.'],
+      ['O que fez', '{I} preparou a peça com a ponte de cobre e confirmou a sessão ' + etiqueta(p).sessao + ' às 20h23min15s. A bancada concluiu a gravação às 20h23min30s, já sem exigir presença. O código {serie} foi encontrado na Central.'],
       ['Por onde foi', 'Do posto ({posto}) ao armário de serviço, ' + t + ' segundos; a chave às 20h25min33s; a grade da Galeria; o poço até o Arquivo (o chiado da gaveta às 20h26); o alçapão da Central; quarenta segundos de instalação; a volta pelo poço e o estalo da grade às 20h28min41s. Ao todo, {total_ext:I} segundos fora do posto.'],
       ['Quem viu não estar', 'Ninguém viu. A presença lacrada mostrou o posto vazio de ' + hora(j[0]) + ' a ' + hora(j[1]) + ', e a porta da corta-fogo não tem sensor.'],
       ['O que o registro desmente', '{mentira:I} ' + (d[1].replace(/\{ini\}/g, hora(j[0])).replace(/\{fim\}/g, hora(j[1]))) + d[2]],
@@ -354,7 +440,7 @@
   function versoes(base, chave) {
     var b = base.trim(), nb = b.replace(/[.!?]+$/, ''), k = hash(chave);
     var explos = [nb + '!', 'Chega de rodeio: ' + min1s(nb) + '!', nb + '. E ninguém aqui vai fingir que não ouviu.'][k % 3];
-    var curta = nb.split(';')[0].split(':')[0].trim();
+    var curta = /\d|segundos|minutos/.test(nb) ? nb : nb.split(';')[0].split(':')[0].trim();
     var calmo = curta !== nb ? curta + '.' : 'Só isto: ' + min1s(nb) + '.';
     var ing = [nb + '. Nem sei se ajuda.', 'Olha, ' + min1s(nb) + '. Achei que valia dizer.', nb + ', não é? Posso estar falando demais.'][k % 3];
     var leal = [nb + '. E digo isso sem apontar ninguém desta mesa.', nb + '. Confio em quem está aqui.', 'Antes que pensem mal de alguém: ' + min1s(nb) + '.'][k % 3];
@@ -410,7 +496,40 @@
     return out;
   }
 
-  var API = { D: D, gerador: gerador, misturar: misturar, hash: hash, montar: montar, render: render, semMarca: semMarca, nome: nome, nomes: nomes, macros: macros, usarFormas: usarFormas, fixarFormas: fixarFormas, formaDe: formaDe, nomeDe: nomeDe, artDe: artDe, generos: generos,
+  /* Contraprovas do posto. A primeira conclusão é a defensável. A ordem
+     de apresentação varia pela sessão e não revela qual papel foi sorteado. */
+  var CONTRA = {
+    auditora: ['O autoteste confirma que o leitor biométrico funcionou. O que falta conferir?', 'A presença de alguém diante do leitor.', 'O nome da pessoa que cortou a energia.'],
+    filho: ['A porta abriu e o sensor da torneira não registrou uso. O que o teste autoriza?', 'Contestar a lavagem e medir o trajeto.', 'Atribuir o uso da chave a quem abriu a porta.'],
+    arquiteta: ['Sem tocar no laser, a leitura fica constante. Como testar a declaração?', 'Comparar os toques gravados com o intervalo.', 'Tomar o valor constante como prova de medição manual.'],
+    documentarista: ['A imagem da cadeira está vazia. O estoque de baterias ficou igual. Qual conferência separa as hipóteses?', 'Situar a ausência pelo áudio e pelo sensor de ocupação.', 'Usar o reflexo para localizar a pessoa no subsolo.'],
+    diretora: ['A ordem das 20h58 foi autenticada. Qual elo ainda teria de ser demonstrado?', 'A ligação da sessão anterior com a peça instalada.', 'A propriedade de todo cartucho por quem ordenou o teste.'],
+    curador: ['O lacre da caixa 14 segue intacto. O que isso permite concluir?', 'Uma busca sem abrir a caixa continua possível.', 'Qualquer passagem pelo Arquivo fica excluída.'],
+    notaria: ['Uma fila de assinaturas continuou após desligar o leitor local. O que confirma uma conferência presencial?', 'Uma digital contemporânea à leitura.', 'A quantidade de lacres assinados pela fila.'],
+    zeladora: ['O controle da limpeza das 19h35 também tem cera. O que é preciso verificar?', 'A sequência das marcas e a origem do novo resíduo.', 'A identidade da pessoa pela cor da cera.'],
+    advogada: ['O contrato ficou sem novos comentários. Alguém poderia estar lendo?', 'Sim. Conferir o registro independente de ocupação.', 'A impressão na bandeja elimina essa possibilidade.'],
+    operadora: ['Com alguém no console, a volta automática do drone também funciona. O que o retorno prova?', 'A execução de uma rotina.', 'A saída de quem estava no Jardim.'],
+    almoxarife: ['Há um desvio de bateria e um intervalo de pesagens. Que teste liga alguém à instalação?', 'Confrontar a etiqueta com a escrita assinada e o trajeto.', 'Usar o desvio da bateria como prova da troca.'],
+    engenheira: ['O módulo tem autorização às 20h05. O que distingue os atos?', 'Comparar a operação autorizada e a escrita das 20h23.', 'Estender a permissão do módulo a todo conteúdo futuro.'],
+    medica: ['O monitor fez ajustes após a pulseira perder contato. Que dado distingue pulseira solta de posto vazio?', 'O registro de ocupação da Câmara.', 'A frequência de ajustes automáticos.'],
+    investidora: ['A chave saiu às 20h25min33s. A ida exige 138 s. Como avaliar a gravação das 20h23min30s?', 'O toque às 20h23min15s permite partir antes do fim da escrita.', 'Era preciso permanecer no posto até 20h23min30s.'],
+    jornalista: ['Um texto continuou a ser salvo sem novos toques. O que confirma um retorno pessoal?', 'Confrontar a credencial com a presença no posto.', 'A hora do último salvamento automático.']
+  };
+  function avaliarAta(p, a, vistos, finais) {
+    var e = etiqueta(p), r = finais || [];
+    a = a || {}; vistos = vistos || {};
+    var completo = ['f3-5','f4-1','f7-1','f7-4'].every(function (k) { return !!vistos[k]; });
+    var vinculo = completo && a.serie === e.serie && a.sessao === e.sessao &&
+      +a.duracao === D.geo.NUCLEO_ATO + 2 * E[p.I].t && a.teste === true && a.posto === p.I;
+    if (r.length < 3 || !r[0] || r[0].confianca === 'naosei')
+      return { ok:false, texto:!completo && a.limite === true ? 'Autoria em aberto. A lacuna foi demonstrada.' : 'Autoria em aberto. A mesa ainda não assinou uma atribuição.' };
+    if (!r[0].certa) return {ok:false,texto:'A atribuição precisa ser corrigida. Os demais fatos mantêm seu valor.'};
+    if (!vinculo) return {ok:false,texto:'Nome correto como hipótese. Confira o código da peça, a sessão, o posto, o tempo e a contraprova.'};
+    if (r.some(function (x) { return !x.certa || x.confianca === 'naosei'; })) return {ok:false,texto:'Instalação sustentada. Reveja a ajuda recebida e o caminho da peça.'};
+    return {ok:true,texto:'Uma ata que se sustenta.'};
+  }
+
+  var API = { CONTRA: CONTRA, avaliarAta: avaliarAta, etiqueta: etiqueta, operacoes: operacoes, atribuicao: atribuicao, epilogo: epilogo, D: D, gerador: gerador, misturar: misturar, hash: hash, montar: montar, render: render, semMarca: semMarca, nome: nome, nomes: nomes, macros: macros, usarFormas: usarFormas, fixarFormas: fixarFormas, formaDe: formaDe, nomeDe: nomeDe, artDe: artDe, generos: generos,
     perguntas: perguntas, registros: registros, exclusoes: exclusoes, revelacao: revelacao, acusacoes: acusacoes, desconfianca: desconfianca,
     falas: falas, linhaPapel: linhaPapel, capitulo: capitulo, hora: hora, ext: ext, janela: janela, cap1: cap1, TODOS: TODOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else g.VCPartida = API;
