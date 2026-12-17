@@ -55,10 +55,13 @@ test('As 15 autorias, cada uma com 1 a 12 participantes', () => {
     assert.ok(provas['f7-1'].txt.includes(v.etiqueta(p).serie));
     assert.ok(provas['f7-4'].txt.includes(v.etiqueta(p).sessao));
     for(const prova of Object.values(provas)) assert.doesNotMatch(prova.txt,/\{[^}]*\}/);
-    const ata={posto:p.I,serie:v.etiqueta(p).serie,sessao:v.etiqueta(p).sessao,duracao:194+2*t,teste:true};
+    const citadas=Object.fromEntries(['f3-5','f4-1','f7-1','f7-4'].map(k=>[k,true]));
+    const ata={citadas,posto:p.I,serie:v.etiqueta(p).serie,sessao:v.etiqueta(p).sessao,duracao:194+2*t,teste:true};
     const finais=Array.from({length:3},()=>({certa:true,confianca:'certeza'}));
     const ok=(a=ata,x=provas,r=finais)=>v.avaliarAta(p,a,x,r).ok;
     assert.ok(ok());
+    assert.ok(!ok({...ata,citadas:null}));
+    for (const k of Object.keys(citadas)) assert.ok(!ok({...ata,citadas:{...citadas,[k]:false}}));
     assert.ok(!ok({...ata,posto:p.D}));
     assert.ok(!ok({...ata,serie:p.livro.find(x=>x.pessoa!==p.I&&x.acao==='escrita').serie}));
     const saidas=v.exclusoes(p,ctx).filter(e=>e.cap===6 && e.txt.includes('s fora do posto'));
@@ -78,6 +81,19 @@ test('Perspectiva do solo preserva a ocorrência e alterna os papéis',()=>{
   for(let n=1;n<=15;n++){
     const seed='MOSAICO-'+String(n).padStart(2,'0');
     const p=V.montar(seed),ag=V.montar(seed,{perspectiva:false});
+    const focos=Array.from({length:4},(_,volta)=>V.montar(seed,{volta}));
+    assert.equal(new Set(focos.map(f=>f.humanos[0])).size,4);
+    for (const foco of focos) {
+      assert.equal(foco.I,p.I);
+      assert.equal(foco.A,p.A);
+      assert.equal(foco.F,p.F);
+      assert.equal(foco.D,p.D);
+      assert.deepEqual(foco.livro,p.livro);
+      assert.deepEqual(foco.formas,p.formas);
+      assert.notEqual(foco.humanos[0],p.I);
+      const minhas=V.falas(foco).filter(f=>f.opcao_do_jogador);
+      assert.ok(minhas.length>0 && minhas.every(f=>f.quem===foco.humanos[0]));
+    }
     assert.equal(p.I,ag.I);
     assert.deepEqual(p.livro,ag.livro);
     const eu=p.humanos[0];
@@ -173,7 +189,18 @@ test('Retomada, cartão da cortiça, decisão com contraprova e epílogo no esqu
     const autor=w.VCMesa.partida.I;
     const etiqueta=w.VCPartida.etiqueta(w.VCMesa.partida);
     assert.equal(w.document.querySelectorAll('#ecoSerie option').length,5);
-    marcar('#ecoSerie',w.VCMesa.partida.livro.find(a=>a.serie!==etiqueta.serie).serie);
+    assert.match(el('#estadoConferenciaEco').textContent,/0 de 4/);
+    const fontes=['f3-5','f4-1','f7-1','f7-4'];
+    const citar=k=>click('#fecho button[data-citar="'+k+'"]');
+    citar(fontes[0]);
+    assert.match(el('#estadoConferenciaEco').textContent,/0 de 4/);
+    for(const k of fontes) {
+      el('#fecho details[data-lido="'+k+'"]').open=true;
+      if(k!=='f7-4') citar(k);
+    }
+    assert.match(el('#estadoConferenciaEco').textContent,/3 de 4/);
+    assert.match(el('#ecoAssinar').textContent,/hipótese/);
+    marcar('#ecoSerie',etiqueta.serie);
     marcar('#ecoPosto',autor);
     marcar('#ecoSessao',w.VCPartida.etiqueta(w.VCMesa.partida).sessao);
     marcar('#ecoDuracao',String(194+2*w.VCPartida.D.elenco[autor].t));
@@ -186,7 +213,13 @@ test('Retomada, cartão da cortiça, decisão com contraprova e epílogo no esqu
       }
     }
     responder();assert.ok(!w.VCMesa.resumo().parecer.ok);
+    assert.match(w.VCMesa.resumo().parecer.texto,/conferir e citar/);
     click('#ecoRever');w=carregar(w);click('#abPular');ok();
+    assert.match(el('#estadoConferenciaEco').textContent,/3 de 4/);
+    el('#fecho details[data-lido="f7-4"]').open=true;
+    citar('f7-4');assert.match(el('#estadoConferenciaEco').textContent,/4 de 4/);
+    citar('f7-4');assert.match(el('#estadoConferenciaEco').textContent,/3 de 4/);
+    citar('f7-4');assert.match(el('#estadoConferenciaEco').textContent,/4 de 4/);
     marcar('#ecoSerie',etiqueta.serie);
     click('#ecoAssinar');responder();
     assert.ok(!el('#ecoRever'));assert.ok(w.VCMesa.resumo().parecer.ok);
@@ -196,7 +229,7 @@ test('Retomada, cartão da cortiça, decisão com contraprova e epílogo no esqu
     w.VCMesa.tempo(610);
     await esperar(()=>el('#irPlacar'));click('#irPlacar');
     assert.ok(w.VCMesa.placar().parecer.ok);
-    click('#irEpilogo');click('#fimJogo');assert.ok(el('#reabrirEco'));
+    click('#irEpilogo');click('#fimJogo');assert.ok(el('#reabrirEco'));assert.ok(el('#outraVistaEco'));
   }finally{w.close();}
 });
 

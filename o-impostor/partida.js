@@ -103,7 +103,9 @@
       var observador = inoc.filter(function (c) { return c !== A && c !== F && c !== Dd; });
       var rp = gerador(semente + '|perspectiva');
       var perfis = [A, F, Dd, observador[Math.floor(rp() * observador.length)]];
-      p.humanos = [perfis[Math.floor(rp() * perfis.length)]];
+      // Outra rodada desloca o foco sem sortear uma nova ocorrência.
+      var vista = Number.isSafeInteger(o.volta) && o.volta >= 0 ? o.volta % perfis.length : 0;
+      p.humanos = [perfis[(Math.floor(rp() * perfis.length) + vista) % perfis.length]];
     }
     p.livro = livro(p);
     return p;
@@ -440,7 +442,7 @@
   function versoes(base, chave) {
     var b = base.trim(), nb = b.replace(/[.!?]+$/, ''), k = hash(chave);
     var explos = [nb + '!', 'Chega de rodeio: ' + min1s(nb) + '!', nb + '. E ninguém aqui vai fingir que não ouviu.'][k % 3];
-    var curta = /\d|segundos|minutos/.test(nb) ? nb : nb.split(';')[0].split(':')[0].trim();
+    var curta = nb; // a voz calma preserva objeto, lugar e duração
     var calmo = curta !== nb ? curta + '.' : 'Só isto: ' + min1s(nb) + '.';
     var ing = [nb + '. Nem sei se ajuda.', 'Olha, ' + min1s(nb) + '. Achei que valia dizer.', nb + ', não é? Posso estar falando demais.'][k % 3];
     var leal = [nb + '. E digo isso sem apontar ninguém desta mesa.', nb + '. Confio em quem está aqui.', 'Antes que pensem mal de alguém: ' + min1s(nb) + '.'][k % 3];
@@ -518,12 +520,18 @@
   function avaliarAta(p, a, vistos, finais) {
     var e = etiqueta(p), r = finais || [];
     a = a || {}; vistos = vistos || {};
-    var completo = ['f3-5','f4-1','f7-1','f7-4'].every(function (k) { return !!vistos[k]; });
-    var vinculo = completo && a.serie === e.serie && a.sessao === e.sessao &&
+    var essenciais = ['f3-5','f4-1','f7-1','f7-4'];
+    var completo = essenciais.every(function (k) { return !!vistos[k]; });
+    // Receber uma peça, inspecioná-la e citá-la são ações distintas.
+    var conferidas = essenciais.every(function (k) {
+      return vistos[k] && a.citadas && a.citadas[k] === true;
+    });
+    var vinculo = completo && conferidas && a.serie === e.serie && a.sessao === e.sessao &&
       +a.duracao === D.geo.NUCLEO_ATO + 2 * E[p.I].t && a.teste === true && a.posto === p.I;
     if (r.length < 3 || !r[0] || r[0].confianca === 'naosei')
       return { ok:false, texto:!completo && a.limite === true ? 'Autoria em aberto. A lacuna foi demonstrada.' : 'Autoria em aberto. A mesa ainda não assinou uma atribuição.' };
     if (!r[0].certa) return {ok:false,texto:'A atribuição precisa ser corrigida. Os demais fatos mantêm seu valor.'};
+    if (completo && !conferidas) return {ok:false,texto:'Autoria como hipótese. Faltou conferir e citar os quatro registros antes da assinatura.'};
     if (!vinculo) return {ok:false,texto:'Nome correto como hipótese. Confira o código da peça, a sessão, o posto, o tempo e a contraprova.'};
     if (r.some(function (x) { return !x.certa || x.confianca === 'naosei'; })) return {ok:false,texto:'Instalação sustentada. Reveja a ajuda recebida e o caminho da peça.'};
     return {ok:true,texto:'Uma ata que se sustenta.'};

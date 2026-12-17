@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<script src="../investigar.js?v=20261217b"></script>
+<script src="../investigar.js?v=20261217-r4"></script>
 <style>
 .acervo-eco{padding:12px;border-radius:14px;border:1px solid #427483;background:#071823;margin:8px 0 14px;color:#def5ff;font:15px/1.5 var(--sans);overflow-wrap:anywhere}
 .acervo-eco summary{cursor:pointer;min-height:44px;align-content:center;color:#91e6ea;font-weight:700}
@@ -9,6 +9,10 @@
 .origem-eco{border-top:1px solid #34525e;padding:6px 0}
 .acervo-eco p{margin:8px 0;font-size:15px;line-height:1.5}
 .acervo-eco .voto{width:100%;min-height:44px;margin-bottom:8px}
+.origem-eco [data-citar]{font:600 15px/1.35 var(--sans);color:#e7f9ff;border:1px solid #4e8c9d;background:#123546;min-height:44px;border-radius:10px;width:100%;padding:9px;margin:8px 0}
+.origem-eco [data-citar][aria-pressed="true"]{color:#b5ffe6;background:#114237;border-color:#6cc3a1}
+.origem-eco[data-citada="sim"] summary:before{content:'✓ ';color:#99f8d8}
+#estadoConferenciaEco{font:600 15px/1.5 var(--sans);color:#f6d696}
 .acervo-eco button[disabled]{opacity:.6}
 .eco-escolha{display:block;color:#d1e8ed;font:600 16px/1.45 var(--sans);margin:14px 0}
 .eco-escolha select,.eco-escolha input{display:block;width:100%;max-width:100%;min-height:46px;color:#f5e5bc;background:#0c222f;border:1px solid #466672;font:16px var(--sans);padding:8px;margin:8px 0;border-radius:9px}
@@ -1260,7 +1264,7 @@ body.in-ar .tela-ra.com3d{background:transparent}
 <div class="veu" id="veu" hidden><div class="folha" id="folha"></div></div>
 
 <script src="dados.js?v=20261011a"></script>
-<script src="partida.js?v=20261217"></script>
+<script src="partida.js?v=20261217-r4"></script>
 <script>
 (function(){
 'use strict';
@@ -1288,13 +1292,22 @@ if (SALA && Q.get('mp') === '1') { try { MPCFG = JSON.parse(sessionStorage.getIt
 var MP = !!(MPCFG && MPCFG.partida && MPCFG.papel);
 var PARTIDA = MP ? MPCFG.partida : (/^[a-z0-9_-]{1,64}$/i.test(Q.get('partida') || '') && Q.get('partida') || (function () { try { var k = 'vci:partida', v = sessionStorage.getItem(k); if (!v) { v = 'P-' + Date.now().toString(36).toUpperCase(); sessionStorage.setItem(k, v); } return v; } catch (e) { return 'P-DEMO'; } })());
 var HUMANOS = MP ? MPCFG.humanos : TESTE ? Math.max(1, Math.min(12, +Q.get('humanos') || 1)) : 1;
-var P = VP.montar(PARTIDA, { humanos: HUMANOS, impostor: TESTE && !MP && VP.TODOS.indexOf(Q.get('impostor')) >= 0 ? Q.get('impostor') : null, perspectiva: !MP && !GRUPO });
+var voltaEco = !GRUPO && /^[0-3]$/.test(Q.get('vista') || '') ? Number(Q.get('vista')) : 0;
+var P = VP.montar(PARTIDA, { humanos: HUMANOS, impostor: TESTE && !MP && VP.TODOS.indexOf(Q.get('impostor')) >= 0 ? Q.get('impostor') : null, perspectiva: !MP && !GRUPO, volta:voltaEco });
+if (!GRUPO) {
+  try {
+    var formasGuardadas = JSON.parse(sessionStorage.getItem('vci:elenco:' + PARTIDA) || '{}');
+    P.elenco.forEach(function (k) {
+      if (formasGuardadas[k] === 'f' || formasGuardadas[k] === 'm') P.formas[k] = formasGuardadas[k];
+    });
+  } catch (_) {}
+}
 var IMP = P.I, AJ = P.A, FC = P.F;
 var EU_PAPEL = MP ? MPCFG.papel : (TESTE && P.humanos.indexOf(Q.get('papel')) >= 0 ? Q.get('papel') : P.humanos[0]);
 var HUM = {}; (MP ? MPCFG.hum : (TESTE && Q.get('humsim') === '1' ? P.humanos : [EU_PAPEL])).forEach(function (c) { HUM[c] = true; });  /* humsim: só no teste, simula os outros humanos da mesa (que não mandam nada) */
 var CTX = { eu: EU_PAPEL };
 var PRESENTES = P.elenco;
-if (!GRUPO || MP) window.MosaicoCaso?.iniciar({modo:'impostor',id:PARTIDA,variante:P.I,pessoa:EU_PAPEL,rodada:PARTIDA,peso:P.peso,atraso:P.atraso,maquete:function(){abrirMaquete()},liberada:function(){return !!(PECAS||[]).find(p=>p.id==='maquete'&&p.aberta)},capitulo:function(){return capitulo||0;}});
+if (!GRUPO || MP) window.MosaicoCaso?.iniciar({modo:'impostor',id:PARTIDA,variante:P.I,pessoa:MP ? EU_PAPEL : VP.montar(PARTIDA, {humanos:HUMANOS}).humanos[0],rodada:PARTIDA + (voltaEco ? '|vista' + voltaEco : ''),peso:P.peso,atraso:P.atraso,maquete:function(){abrirMaquete()},liberada:function(){return !!(PECAS||[]).find(p=>p.id==='maquete'&&p.aberta)},capitulo:function(){return capitulo||0;}});
 /* Bem-vindo / Bem-vinda: a forma do seu personagem vem da sua escolha (no grupo, da tela da
    sala; no solo, da capa); a dos outros, a mesma em todos os aparelhos (sorteio pela semente,
    ou a escolha de cada humano da mesa). Fixada uma vez, antes de qualquer texto da história. */
@@ -1561,6 +1574,31 @@ function conteudoFonte(id) {
   if (/^f[45]-4$/.test(id)) texto += EXCL.filter(function (x) {return x.origem === id;}).map(function (x) { return '<p>' + x.txt + '</p>'; }).join('');
   return texto;
 }
+function citouEco(id) {
+  return !!(fontesEco[id] && leiturasEco[id] && ataEco.selecao && ataEco.selecao[id]);
+}
+function conferirEco() {
+  var total = FONTES_ATA.filter(citouEco).length;
+  var el = $('#estadoConferenciaEco'), assinar = $('#ecoAssinar');
+  if (el) el.textContent = total + ' de 4 registros conferidos e citados.';
+  if (assinar) assinar.textContent = total === 4 ? 'Registrar e responder' : 'Registrar como hipótese e responder';
+  document.querySelectorAll('details[data-lido] [data-citar]').forEach(function (botao) {
+    var ok = citouEco(botao.dataset.citar);
+    botao.setAttribute('aria-pressed', String(ok));
+    botao.textContent = ok ? 'Registro citado · retirar da ata' : 'Conferi este registro · citar na ata';
+    botao.closest('details').dataset.citada = ok ? 'sim' : 'nao';
+  });
+}
+document.addEventListener('click', function(ev) {
+  var botao = ev.target.closest && ev.target.closest('button[data-citar]');
+  if (!botao) return;
+  var id = botao.dataset.citar, detalhe = botao.closest('details[data-lido]');
+  if (ataEco.firmada || terminouEco || !detalhe || !detalhe.open || detalhe.dataset.lido !== id || !fontesEco[id] || !FONTES_ATA.includes(id)) return;
+  leiturasEco[id] = true;
+  if (!ataEco.selecao) ataEco.selecao = {};
+  ataEco.selecao[id] = !ataEco.selecao[id];
+  conferirEco(); salvar();
+});
 function verFonte(id) {
   leiturasEco[id] = true;
   salvar();
@@ -1568,8 +1606,11 @@ function verFonte(id) {
 function exibirFontes(lista) {
   return lista.filter(function (id) { return fontesEco[id]; }).map(function (id) {
     var r = dadosFonte(id);
-    return '<details class="origem-eco" data-lido="' + id + '"><summary>' + (NOMES_ATA[id] || 'Cap. ' + id[1] + ' · ' + r.eixo) +
-      ' <small>' + mostrarOrigem(r) + '</small></summary>' + conteudoFonte(id) + '<small>Via ' + fontesEco[id].via + ' · cap. ' + fontesEco[id].cap + '</small></details>';
+    var citada = citouEco(id);
+    var acao = FONTES_ATA.includes(id) && !ataEco.firmada && !terminouEco ? '<button type="button" data-citar="' + id + '" aria-pressed="' + citada + '">' +
+      (citada ? 'Registro citado · retirar da ata' : 'Conferi este registro · citar na ata') + '</button>' : '';
+    return '<details class="origem-eco" data-citada="' + (citada ? 'sim' : 'nao') + '" data-lido="' + id + '"><summary>' + (NOMES_ATA[id] || 'Cap. ' + id[1] + ' · ' + r.eixo) +
+      ' <small>' + mostrarOrigem(r) + '</small></summary>' + conteudoFonte(id) + '<small>Via ' + fontesEco[id].via + ' · cap. ' + fontesEco[id].cap + '</small>' + acao + '</details>';
   }).join('');
 }
 document.addEventListener('toggle',function (ev) {
@@ -1600,6 +1641,7 @@ function opcoesAta(itens, escolhido) {
   }).join('');
 }
 function montarAta(depois) {
+  ataEco.firmada = false;
   var sala = $('#fechoCorpo');
   function botoes(v,escolha) {
     return v.map(function (x) { return '<button class="eco-resposta" type="button" data-verifica="' + x[0] + '" aria-pressed="' + (x[0] === escolha) + '">' + x[1] + '</button>'; }).join('');
@@ -1612,7 +1654,7 @@ function montarAta(depois) {
     var pecas = VP.misturar(P.livro,VP.gerador(PARTIDA + '|ordemPecas'));
     var ensaio = teste ? VP.misturar([['a',teste[1]],['b',teste[2]]],VP.gerador(PARTIDA + '|replica|' + posto)) : [];
     sala.innerHTML = '<p class="kicker">Ata · quadro de cortiça</p><h1 id="fechoTitulo">Qual elo resiste ao confronto?</h1>' +
-      '<p class="lede">Você pode revisar antes de assinar. Abra os registros de origens diferentes para ligar uma peça ao posto. Uma cor ou um cargo não bastam.</p>' +
+      '<p class="lede">Abra os quatro registros e marque os que você conferiu para citar na ata. Cruze a peça, o áudio, a sessão e o posto.</p><p role="status" id="estadoConferenciaEco"></p>' +
       '<div class="acervo-eco">' + exibirFontes(FONTES_ATA) +
       (faltam.length ? '<p>Consultas à reserva · ' + limite + ' de 2 disponíveis</p>' + faltam.map(function (k) {
         return '<button type="button" class="voto" data-pedir="' + k + '"' + (limite ? '' : ' disabled') + '>Pedir · ' + NOMES_ATA[k] + '</button>';
@@ -1650,7 +1692,13 @@ function montarAta(depois) {
       else { ataEco.leitura = b.dataset.verifica; ataEco.limite = ataEco.leitura === 'aberto'; }
       salvar();
     }; });
-    $('#ecoAssinar').onclick = function () { salvar(); depois(); };
+    conferirEco();
+    $('#ecoAssinar').onclick = function () {
+      ataEco.citadas = {};
+      FONTES_ATA.filter(citouEco).forEach(function(id) { ataEco.citadas[id] = true; });
+      ataEco.firmada = true;
+      salvar(); depois();
+    };
   }
   pintar(); $('#fecho').scrollTop = 0;
 }
@@ -2631,7 +2679,7 @@ function salvar(x) {
 }
 window.addEventListener('pagehide',function () { salvar(); });
 document.addEventListener('visibilitychange',function () { if (document.hidden) salvar(); });
-function reiniciarEco(novo) {
+function reiniciarEco(novo,outraVista) {
   if (MP) {
     if (!MPCFG.mestre) return;
     if (!novo) {
@@ -2645,9 +2693,17 @@ function reiniciarEco(novo) {
   try { sessionStorage.removeItem(chaveEco); if (novo) sessionStorage.removeItem('vci:partida'); else sessionStorage.setItem('vci:partida',PARTIDA); } catch (_) {}
   var u = new URL(location.href);
   ['impostor','papel','partida','humanos'].forEach(function (k) { if (novo || !TESTE) u.searchParams.delete(k); });
+  if (novo) u.searchParams.delete('vista');
   if (!novo) {
     u.searchParams.set('partida',PARTIDA);
-    try { sessionStorage.setItem('vci:reabrir:' + PARTIDA,P.formas[EU_PAPEL]); } catch (_) {}
+    var volta = outraVista ? (voltaEco + 1) % 4 : voltaEco;
+    var papel = VP.montar(PARTIDA, {humanos:HUMANOS, impostor:P.I, volta:volta}).humanos[0];
+    u.searchParams.set('vista',String(volta));
+    try {
+      sessionStorage.setItem('vci:elenco:' + PARTIDA,JSON.stringify(P.formas));
+      sessionStorage.setItem('vci:reabrir:' + PARTIDA,P.formas[papel]);
+      sessionStorage.removeItem('vci:retomada:2:' + JSON.stringify([SALA,PARTIDA,papel,HUMANOS,P.I]));
+    } catch (_) {}
   }
   location.assign(u.toString());
 }
@@ -2655,7 +2711,7 @@ function restaurarEco(n) {
   var d = estadoEco; estadoEco = null;
   if (!d || d.cap < 1 || d.cap > 8 || d.cap > n || (MP && d.sala !== mpUid)) return false;
   respostas = d.respostas; apostas = d.apostas; argumentos = d.argumentos; ESTILO = d.estilo; FARO_ANT = d.anterior;
-  fontesEco = d.fontes; leiturasEco = d.leituras; ataEco = d.ata; consultasEco = d.consultas;
+  fontesEco = d.fontes || {}; leiturasEco = d.leituras || {}; ataEco = d.ata || {}; consultasEco = d.consultas || 0;
   rotulo = d.rotulo; notas = d.notas; suspeita = d.suspeita; verdades = d.verdades; rotaRevelada = d.rota;
   INVENTARIO = (d.inventario||[]).map(function (x) {return {ico:'📎',nome:seguroEco(x.nome),desc:seguroEco(x.desc),img:''};});
   d.marcas.forEach(function (x) {
@@ -2791,7 +2847,7 @@ function depoisDaAcusacao() {
       ' · ' + seguroEco(ataEco.serie || 'peça em aberto') + ' · ' + seguroEco(ataEco.sessao || 'sessão em aberto') +
       '.</p><button type="button" class="voto" id="ecoRever">Rever as fontes e corrigir a ata uma vez</button>');
     $('#ecoRever').onclick = function () {
-      ataEco.anterior = {nome:nome,posto:ataEco.posto||'',serie:ataEco.serie||'peça em aberto',sessao:ataEco.sessao||'sessão em aberto', duracao:ataEco.duracao||null, teste:ataEco.teste, respostas:respostas[8]};
+      ataEco.anterior = {nome:nome,citadas:ataEco.citadas || {},posto:ataEco.posto||'',serie:ataEco.serie||'peça em aberto',sessao:ataEco.sessao||'sessão em aberto', duracao:ataEco.duracao||null, teste:ataEco.teste, respostas:respostas[8]};
       delete respostas[8]; salvar(); montarAta(irParaPerguntas);
     };
   }
@@ -2939,6 +2995,10 @@ function mostrarPlacar() {
   $('#placarFicar').onclick = function () { fecharFecho(); };
   $('#irEpilogo').onclick = pintarEpilogo;
   if ($('#placarDeNovo')) $('#placarDeNovo').onclick = function () { reiniciarEco(true); };
+  if (!GRUPO && HUMANOS === 1 && $('#reabrirEco')) {
+    $('#reabrirEco').insertAdjacentHTML('afterend','<button type="button" class="sec" id="outraVistaEco">Mesmo caso · outro ponto de vista</button>');
+    $('#outraVistaEco').onclick = function () { reiniciarEco(false,true); };
+  }
   if ($('#reabrirEco')) $('#reabrirEco').onclick = function () { reiniciarEco(false); };
   window.__vcPlacar = R;
 }
@@ -2982,7 +3042,7 @@ function comForma(depois) {
   if (fixarFormas.feito) { depois(); return; }
   var guardada;
   try { guardada = sessionStorage.getItem('vci:reabrir:' + PARTIDA); } catch (_) {}
-  if (guardada === 'f' || guardada === 'm') { fixarFormas(guardada); depois(); return; }
+  if (guardada === 'f' || guardada === 'm') { fixarFormas(estadoEco && estadoEco.forma || P.formas[EU_PAPEL] && formasGuardadas && formasGuardadas[EU_PAPEL] || guardada); depois(); return; }
   var F = $('#abFormas'); F.hidden = false; $('#abComecar').hidden = true; $('#abPular').hidden = true;
   F.querySelectorAll('[data-forma]').forEach(function (b) { b.onclick = function () {
     F.querySelectorAll('[data-forma]').forEach(function (x) { x.classList.toggle('on', x === b); });
