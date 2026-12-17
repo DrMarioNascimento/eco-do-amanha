@@ -99,3 +99,13 @@ test('Cada variante tem três alternativas distintas e todos os parâmetros disp
   }
  }
 });
+test('O tempo divulgado no prólogo não escolhe uma das três respostas',()=>{
+ const [pergunta,contexto,correta,outra,,,,,ultima]=livro.bancos.eco[0];
+ assert.match(contexto,/97 segundos/);
+ assert.match(pergunta,/luz de controle/);
+ const segundos=t=>{const [,h,m,s]=t.match(/(\d+)h(\d+)min(\d+)s/);return +h*3600 + +m*60 + +s};
+ const [inicio,fim]=contexto.match(/\d+h\d+min\d+s/g).map(segundos);
+ assert.equal(fim-inicio,97);
+ for(const opcao of [correta,outra,ultima])assert.ok(segundos(opcao)>inicio && segundos(opcao)<fim);
+ assert.equal(segundos(correta),inicio+59);assert.equal(segundos(correta),fim-38);
+});

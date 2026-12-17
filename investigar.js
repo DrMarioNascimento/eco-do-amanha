@@ -49,15 +49,15 @@
   "bancos": {
     "eco": [
       [
-        "Quanto durou o ciclo da torre?",
-        "O primeiro pulso ocorreu às 21h13min08s. O segundo encerrou o ciclo.",
-        "O ciclo durou 97 s.",
-        "O ciclo durou 137 s.",
-        "O papel da torre traz a marca final de 21h14min45s.",
-        "Depois do sinal de um minuto, contei mais 37 batidas do relógio, uma por segundo.",
-        "Do início até as 21h14 passaram 52 s. O segundo pulso veio 45 s depois dessa virada.",
-        "Na reprodução em tempo real, o segundo pulso soa 7 s depois da marca de 90 s.",
-        "O ciclo durou 77 s."
+        "Quando piscou a luz de controle?",
+        "Na reprodução dos 97 segundos de escuridão, a equipe instalou uma luz de teste. O ensaio começou às 21h13min08s e terminou às 21h14min45s. Em que instante ocorreu o pulso de teste?",
+        "Às 21h14min07s.",
+        "Às 21h13min59s.",
+        "Na fita, a marca do pulso vem 38 divisões antes do fim. A escala indica um segundo por divisão.",
+        "“Olhei para o relógio na virada das 21h14. Contei sete batidas de um segundo até a luz piscar.”",
+        "O contador partiu do zero no primeiro clarão. A luz de controle reagiu após 59 segundos completos.",
+        "Na reprodução em tempo real, o pulso ocorre um segundo antes de completar o primeiro minuto do ensaio.",
+        "Às 21h14min15s."
       ],
       [
         "O que a Meteorologista conseguiu distinguir?",
@@ -221,53 +221,27 @@
       "1": [
         [
           "Conferir a fita reserva",
-          "Duas perfurações, às 21h13min08s e 21h14min45s, delimitam a volta no registro auxiliar.",
+          "A impressão do segundo sensor traz uma marca vermelha no sétimo segundo depois das 21h14.",
           "Ampliar o painel",
-          "O número 137 no reflexo é o contador de sessões. Ele não mede segundos."
+          "O número 97 aparece ao lado da marca luminosa. Ele representa a duração do ensaio inteiro, sem localizar o pulso."
         ],
         [
           "Ouvir a técnica de som",
-          "“Marquei um minuto no meu relógio. A sirene final veio 37 segundos depois.”",
+          "“Acionei meu cronômetro quando a luz piscou. No fim do ensaio, ele indicava 38 segundos.”",
           "Ouvir o alto-falante",
-          "O segundo relato é a repetição automática da gravação do primeiro observador."
+          "A segunda voz repete o relato do primeiro observador ao microfone. Não há outra marca de tempo."
         ],
         [
           "Ler o contador externo",
-          "O registrador acumulou 1.940 intervalos de 50 milissegundos entre os pulsos.",
-          "Subtrair os dígitos",
-          "O visor usa minutos e segundos. A diferença 1445 menos 1308 ignora a passagem de minuto."
+          "O registrador independente acumulou 1.180 intervalos de 50 milissegundos até o pulso.",
+          "Rever a planilha",
+          "A cópia mostra 59 na coluna de segundos. O campo mede tempo decorrido e não a posição do ponteiro no relógio."
         ],
         [
           "Cronometrar a reprodução",
-          "O áudio reserva em velocidade normal ocupa 90 segundos e mais 7 até o segundo pulso.",
+          "O áudio reserva em velocidade normal registra 38 segundos do sinal da lâmpada até o fim.",
           "Testar o trecho editado",
-          "O corte de 77 segundos deixou de fora vinte segundos sem voz. É a mesma gravação encurtada."
-        ]
-      ],
-      "5": [
-        [
-          "Examinar as marcas sob a capa",
-          "Na placa de 18 g os contatos ficam separados. A peça do distribuidor pesa {peso} g a mais e tem uma união de cobre.",
-          "Sobrepor as capas azuis",
-          "Mesmas medidas e mesma cor. São capas intercambiáveis, sem identificação individual."
-        ],
-        [
-          "Ouvir a técnica da guarda",
-          "“Guardei o suporte pessoal com o vão aberto. Na peça lacrada da Central vi uma ponte de cobre no mesmo ponto.”",
-          "Perguntar à portaria",
-          "As duas pessoas descrevem a caixa azul. Ambas repetem o aviso de rádio, sem ver os contatos."
-        ],
-        [
-          "Conferir os laudos de entrada",
-          "A mídia pessoal passou no teste de isolamento enquanto a da Central registrava continuidade entre os mesmos contatos.",
-          "Rever a saída tardia",
-          "O registro da gaveta documenta uma retirada posterior. Não descreve os contatos."
-        ],
-        [
-          "Inverter as pontas de prova",
-          "O medidor reserva aponta passagem de corrente em apenas uma peça, mesmo com as pontas invertidas. Nenhum arquivo foi aberto.",
-          "Repetir no leitor da sala",
-          "As duas leituras falham. O próprio padrão também falha nesse leitor. O resultado não separa os suportes."
+          "O recorte começa oito segundos depois da partida. O relógio de edição foi zerado no primeiro corte."
         ]
       ]
     }
@@ -303,6 +277,12 @@
     casa=livro.modos[o.modo];menu=livro.bancos[casa.banco];
     arquivo=ler(k);
     if(!arquivo || !Array.isArray(arquivo.historico))arquivo={historico:[],seq:0,pares:[],funcao:0};
+    // A primeira edição já informava a duração no prólogo. Conserve a ata
+    // antiga no histórico, sem reaproveitar seus dados no novo ensaio.
+    if(!arquivo.ensaioLuz){
+      if(arquivo.atual?.indice===0)arquivo.atual=null;
+      arquivo.ensaioLuz=1;
+    }
     if(!arquivo.atual || turno!==arquivo.atual.turno) nova();
     else {ficha=arquivo.atual;ficha.turno=turno;salvar();}
     anterior=o.modo==='noite'&&o.anterior?.parecer ? o.anterior:null;
