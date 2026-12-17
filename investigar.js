@@ -55,7 +55,7 @@
         "Às 21h13min59s.",
         "Na fita, a marca do pulso vem 38 divisões antes do fim. A escala indica um segundo por divisão.",
         "“Olhei para o relógio na virada das 21h14. Contei sete batidas de um segundo até a luz piscar.”",
-        "O contador partiu do zero no primeiro clarão. A luz de controle reagiu após 59 segundos completos.",
+        "O contador da fita iniciou em zero no primeiro clarão, que marcou o começo do ensaio. A luz de controle reagiu após 59 segundos completos.",
         "Na reprodução em tempo real, o pulso ocorre um segundo antes de completar o primeiro minuto do ensaio.",
         "Às 21h14min15s."
       ],
@@ -233,7 +233,7 @@
         ],
         [
           "Ler o contador externo",
-          "O registrador independente acumulou 1.180 intervalos de 50 milissegundos até o pulso.",
+          "O registrador independente foi zerado no início do ensaio, às 21h13min08s. Acumulou 1.180 intervalos de 50 milissegundos até o pulso.",
           "Rever a planilha",
           "A cópia mostra 59 na coluna de segundos. O campo mede tempo decorrido e não a posição do ponteiro no relógio."
         ],
@@ -389,7 +389,7 @@
         ],
         [
           "Alinhar os relógios do gancho",
-          "O contato do armário abriu 11 s antes da grade. As duas centrais receberam o mesmo sinal de sincronização.",
+          "O sensor do gancho muda de estado ao retirar a chave. A central registrou essa mudança 11 s antes da abertura da grade, nos relógios sincronizados.",
           "Usar o intervalo de devolução",
           "Há uma marca de 36 s entre dois eventos do trajeto de volta. A legenda aponta para o sentido inverso."
         ],
@@ -565,7 +565,7 @@
         ],
         [
           "Ouvir a conferência de saída",
-          "“Só liberei a folha depois que o gravador indicou arquivo fechado e gravação completa. Não havia nome do lado visível.”",
+          "“Na face visível da cópia que entreguei, conferi o selo de gravação completa e sua autenticação. O campo do nome estava coberto.”",
           "Perguntar sobre a voz no corredor",
           "“Reconheci a voz de quem passou pelo corredor.” O corredor serve a duas salas e o gravador fica atrás de uma porta."
         ],
