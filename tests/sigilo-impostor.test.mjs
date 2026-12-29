@@ -36,7 +36,7 @@ function armazenamento(dados){
 function sala(project='impostor'){
   const registros=new Map();
   let gerado=0;
-  const doc=(_,id='msg'+(++gerado))=>({id});
+  const doc=(_,id='msg'+String(++gerado).padStart(17,'0'))=>({id});
   const snap=([id,m])=>({id,data:()=>structuredClone(m),exists:()=>m!==undefined});
   function entrar(uid,op={}){
     const auth={currentUser:{uid}},window={},avisos=[],local=op.local||new Map();
@@ -62,6 +62,7 @@ function sala(project='impostor'){
       getApps:()=>[],initializeApp:()=>({}),getAuth:()=>auth,getFirestore:()=>({}),
       TextEncoder,TextDecoder,atob,btoa,collection:()=>({}),doc,
       waitForPendingWrites:async()=>{buscas.push('lote-confirmado')},
+      getDocFromServer:async ref=>{buscas.push(ref.id);return snap([ref.id,registros.get(ref.id)])},
       getDoc:async ref=>{buscas.push(ref.id);return snap([ref.id,registros.get(ref.id)])},
       where:(campo,op,valor)=>{assert.equal(op,'==');return m=>m[campo]===valor},
       or:(...filtros)=>m=>filtros.some(aceita=>aceita(m)),
@@ -69,12 +70,16 @@ function sala(project='impostor'){
       setDoc:async(ref,m)=>gravar([[ref,m]]),
       addDoc:async(col,m)=>{const ref=doc(col);gravar([[ref,m]]);return ref},
       writeBatch(){const escritas=[];return {set:(...args)=>escritas.push(args),commit:async()=>gravar(escritas)}},
-      onSnapshot:(consulta,cb)=>{
+      onSnapshot:(consulta,opcoes,cb)=>{
+        assert.equal(opcoes.includeMetadataChanges,true);
         assert.equal(typeof consulta.filtro,'function','A consulta exige filtro no servidor');
         ouvinte=(itens,ignorarFiltro)=>{
           const visiveis=itens.filter(([,m])=>ignorarFiltro||consulta.filtro(m));
           entregues.push(...visiveis.filter(([id])=>id!=='fim').map(([id])=>id));
-          cb({docChanges:()=>visiveis.map(item=>({type:'added',doc:{...snap(item),metadata:{hasPendingWrites:!!op.pendente&&item[1].de===uid}}}))});
+          const docs=visiveis.map(item=>({...snap(item),ref:doc(consulta.col,item[0]),
+            metadata:{fromCache:false,hasPendingWrites:!!op.pendente&&item[1].de===uid}}));
+          cb({docs,metadata:{fromCache:false,hasPendingWrites:docs.some(d=>d.metadata.hasPendingWrites)},
+            docChanges:()=>docs.map(doc=>({type:'added',doc}))});
         };
         return ()=>{ouvinte=null};
       },

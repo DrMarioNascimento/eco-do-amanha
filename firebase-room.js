@@ -919,15 +919,24 @@ function ouvirMensagensOI(c,cb){
   try{for(const id of JSON.parse(sessionStorage.getItem(chave)||'[]'))lidas.add(id);}catch{}
   const parar=onSnapshot(consulta,{includeMetadataChanges:true},s=>{
     if(s.metadata.fromCache)return;
-    const novos=s.docs.filter(d=>!d.metadata.hasPendingWrites&&!lidas.has(d.id));
+    const novos=s.docs.filter(d=>!lidas.has(d.id)&&(!d.metadata.hasPendingWrites||d.data().de===c.uid));
     fila=fila.then(async()=>{
       const lista=[];
       for(const item of novos){
         if(!ativo||!vigenteOI(c))return;
         try{
           if(lidas.has(item.id))continue;
-          const m=await receberMensagemOI(c,item);
-          if(!m || m.de===c.uid){lidas.add(item.id);continue;}
+          // O remetente também recebe uma cópia confirmada. A tela já
+          // evita o eco. Não ler continuações antes da confirmação do lote.
+          let confirmado=item;
+          if(item.metadata.hasPendingWrites){
+            await waitForPendingWrites(db);
+            if(!ativo||!vigenteOI(c))return;
+            confirmado=await getDocFromServer(item.ref);
+            if(!confirmado.exists())continue;
+          }
+          const m=await receberMensagemOI(c,confirmado);
+          if(!m){lidas.add(item.id);continue;}
           lista.push(m);
         }catch{falha()}
       }
