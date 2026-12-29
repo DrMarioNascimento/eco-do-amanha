@@ -3171,7 +3171,7 @@ $('#abPular').onclick = function () { comForma(function () { if (fimAb) fimAb();
 /* ══ Mesa em grupo (Firebase): o motor das outras mesas, com o caso 'vestchip-impostor' ══
    Pela rede passam só: o sorteio, o início de cada capítulo, as mensagens dos
    humanos (frases prontas, falas do próprio personagem e anexos) e o placar. */
-var mpCapAplicado = 0, mpEsperando = null, mpAvancando = {}, mpInicio = Date.now(), mpUid = '', mpLigado = false, mpFinalizado = false, mpMeuResumo = null, mpNomes = {}, mpPassouPrologo = false;
+var mpCapAplicado = 0, mpEsperando = null, mpAvancando = {}, mpUid = '', mpLigado = false, mpFinalizado = false, mpMeuResumo = null, mpNomes = {}, mpPassouPrologo = false;
 /* Retomada do Impostor. Só a identidade confirmada pela sala escolhe a cópia.
    Marcas públicas continuam na aba. A cópia entre abas não inclui conversas. */
 var retomadaOI;
@@ -3413,7 +3413,7 @@ async function mpEnviar(m,para,confirmar,livre) {
 }
 function mpRecebeMsgs(lista) {
   lista.sort(function (a, b) { return (a.ms || 0) - (b.ms || 0); }).forEach(function (m) {
-    if (m.de === mpUid || (m.ms || 0) < mpInicio - 3000) return;
+    if(m.de===mpUid)return;
     var de=m.slot;
     if(!mesmaMesa(mpSala()?.sala) || !de || !HUM_SLOT[de] || de===EU ||
         distribuicao[m.de]!==HUM_SLOT[de] || (m.para!=='grupo' && !mpSala().protegerMensagens))return;
@@ -3535,7 +3535,7 @@ if (GRUPO && !MP) window.DragonSalaAntesDeIniciar = function (ctx) {
 function vciCarregarSala() {
   if (vciCarregarSala.feito) return; vciCarregarSala.feito = true;
   var q = document.createElement('script'); q.src = 'lib/qr.js'; document.head.appendChild(q);
-  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261217-r8');
+  var m = document.createElement('script'); m.type = 'module'; m.src = (window.VCI_SALA_SRC || '../firebase-room.js?v=20261228-mensagens');
   var d = { project: 'vestchip', root: 'mosaico', case: 'vestchip-impostor', title: 'O Eco do Amanhã · O Impostor', papelCamada: 'nao', retomar: 'sim' };
   Object.keys(d).forEach(function (k) { m.dataset[k] = d[k]; }); document.body.appendChild(m);
 }

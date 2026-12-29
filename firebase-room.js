@@ -3,7 +3,7 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.17
    SUBSTITUIDO 03/10: import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp } from '…/firebase-firestore.js';
    (entraram onAuthStateChanged e addDoc, para a volta sem formulário e os ganchos do jogo) */
 import { getAuth, GoogleAuthProvider, signInWithPopup, getRedirectResult, signInAnonymously, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, runTransaction, writeBatch, query, where, or, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, getDocFromServer, updateDoc, collection, onSnapshot, serverTimestamp, addDoc, runTransaction, writeBatch, query, where, or, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
 /* Esta folha é carregada com type="module", e em módulo document.currentScript
    é null: a configuração da página — projeto Firebase, coleção, nome do evento
@@ -796,20 +796,54 @@ function destinosOI(c,origem,canal){
   exigirOI(c.porSlot.has(canal)&&canal!==origem);
   return [canal];
 }
+// O ID da intenção nasce antes da escrita. Nunca persistir texto ou fotos
+// em claro para repetir uma tentativa sem confirmação.
+async function envioOI(c,dados){
+  const chave=await hashOI(JSON.stringify([c.contexto,c.uid,dados]));
+  const k='oi-pendente:'+chave;
+  const fila=c.pendentes??=new Map();
+  let item=fila.get(k);
+  if(!item)try{item=JSON.parse(sessionStorage.getItem(k));}catch{}
+  if(!item || !Array.isArray(item.ids) || !item.ids.every(x=>/^[a-zA-Z0-9]{20}$/.test(x)))item={ids:[]};
+  fila.set(k,item);
+  function ref(i){
+    if(!item.ids[i]){
+      item.ids[i]=doc(c.mensagens).id;
+      try{sessionStorage.setItem(k,JSON.stringify(item));}catch{}
+    }
+    return doc(c.mensagens,item.ids[i]);
+  }
+  function confirmar(){fila.delete(k);try{sessionStorage.removeItem(k);}catch{}}
+  // Todos os destinatários foram gravados no mesmo lote, ou nenhum foi.
+  async function gravar(f){
+    const inicio=ref(0);
+    try{await f();}
+    catch(e){
+      const salvo=await getDocFromServer(inicio);
+      const m=salvo.data();
+      if(!salvo.exists()||m.de!==c.uid||m.cap!==dados.cap||m.slot!==c.eu)throw e;
+    }
+    if(!vigenteOI(c))return null;
+    confirmar();
+    return inicio;
+  }
+  return {ref,gravar};
+}
 async function enviarMensagemOI(c,dados){
   try{
     exigirOI(vigenteOI(c)&&navigator.onLine!==false&&dados.slot===c.eu&&Number.isSafeInteger(dados.cap));
     const cab={de:c.uid,slot:c.eu,ms:Date.now(),cap:dados.cap},corpo=conteudoOI(dados);
     const canal=dados.para;
-    if(canal==='grupo')return await addDoc(c.mensagens,{...cab,para:canal,...corpo});
+    const envio=await envioOI(c,dados);
+    if(canal==='grupo')return await envio.gravar(()=>setDoc(envio.ref(0),{...cab,para:canal,...corpo}));
     const destinos=destinosOI(c,c.eu,canal);
     if(!destinos.length)return {local:true};
     const lote=writeBatch(db),texto=bytesOI(JSON.stringify(corpo));
-    let primeiro;
+    let i=0;
     for(const destino of destinos){
       const uid=c.porSlot.get(destino);
       const chave=await chaveDaDuplaOI(c,destino);
-      const ref=doc(c.mensagens),iv=crypto.getRandomValues(new Uint8Array(12));
+      const ref=envio.ref(i++),iv=crypto.getRandomValues(new Uint8Array(12));
       // Algumas fotos passam do limite de img depois da codificação em base64.
       // A continuação é gravada no mesmo lote. A autenticação cobre a foto inteira.
       const partes=Math.ceil(4*Math.ceil((texto.length+16)/3)/LIMITE_OI);
@@ -818,11 +852,9 @@ async function enviarMensagemOI(c,dados){
       const cifra=base64OI(await crypto.subtle.encrypt(cifraOI(c,ref.id,m,iv),chave,texto));
       lote.set(ref,{...m,img:cifra.slice(0,LIMITE_OI)});
       if(partes===2)lote.set(doc(c.mensagens,ref.id+'-2'),{...cab,para:PARTE_OI+'-'+uid,img:cifra.slice(LIMITE_OI)});
-      if(!primeiro)primeiro=ref;
     }
     exigirOI(vigenteOI(c)&&navigator.onLine!==false);
-    await lote.commit();
-    return primeiro;
+    return await envio.gravar(()=>lote.commit());
   }catch{return null} // Nunca repetir uma mensagem privada como texto aberto.
 }
 async function receberMensagemOI(c,registro){
@@ -880,18 +912,30 @@ function ouvirMensagensOI(c,cb){
     where('para','==',PRIVADA_OI+'-'+c.uid),
     where('de','==',c.uid)
   ));
-  const parar=onSnapshot(consulta,s=>{
-    const novos=s.docChanges().filter(d=>d.type==='added');
+  // A confirmação vem da consulta ao servidor, sem depender de relógios.
+  // Persistir apenas IDs lidos nesta aba e nesta distribuição de papéis.
+  const chave='oi-lidas:'+c.contexto+':'+c.uid;
+  const lidas=new Set();
+  try{for(const id of JSON.parse(sessionStorage.getItem(chave)||'[]'))lidas.add(id);}catch{}
+  const parar=onSnapshot(consulta,{includeMetadataChanges:true},s=>{
+    if(s.metadata.fromCache)return;
+    const novos=s.docs.filter(d=>!d.metadata.hasPendingWrites&&!lidas.has(d.id));
     fila=fila.then(async()=>{
       const lista=[];
       for(const item of novos){
         if(!ativo||!vigenteOI(c))return;
         try{
-          const m=await receberMensagemOI(c,item.doc);
-          if(m)lista.push(m);
+          if(lidas.has(item.id))continue;
+          const m=await receberMensagemOI(c,item);
+          if(!m || m.de===c.uid){lidas.add(item.id);continue;}
+          lista.push(m);
         }catch{falha()}
       }
-      if(ativo&&vigenteOI(c)&&lista.length)cb(lista);
+      if(ativo&&vigenteOI(c)&&lista.length){
+        cb(lista);
+        for(const m of lista)lidas.add(m.id);
+        try{sessionStorage.setItem(chave,JSON.stringify([...lidas]));}catch{}
+      }
     }).catch(falha);
   },()=>{if(ativo&&vigenteOI(c))c.aviso('A conexão com as mensagens caiu. Reabra a sala para recebê-las.')});
   return ()=>{ativo=false;parar()};
