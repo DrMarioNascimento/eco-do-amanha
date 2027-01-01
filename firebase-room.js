@@ -1,3 +1,4 @@
+import { limparSalas, manterPresenca } from './salas-inativas.mjs';
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
 /* SUBSTITUIDO 03/10: import { getAuth, GoogleAuthProvider, signInWithPopup, getRedirectResult, signInAnonymously, signOut } from '…/firebase-auth.js';
    SUBSTITUIDO 03/10: import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, serverTimestamp } from '…/firebase-firestore.js';
@@ -50,6 +51,7 @@ function ensurePapelCamada(){
     document.head.appendChild(s);
   });
 }
+let pararPresenca = null, limpezaDaConta = null;
 let role='',code='',players=[],room=null,unsubRoom=null,unsubPlayers=null,pendingUser=null;
 let unsubTelas=null,telas=[],acaoMestre=null;
 let modo='sem-telao',ritmo='automatico',salaAberta=false,gameReleased=false,intencao='sala';
@@ -203,10 +205,18 @@ function recuperarEscolhas(){
   try{const e=JSON.parse(bruto);if(e?.modo)modo=e.modo;if(e?.ritmo)ritmo=e.ritmo}catch{}
   return true;
 }
+// Concluir a verificação antes de reativar uma sessão antiga pelo código.
+function verificarSalas(user) {
+  if (limpezaDaConta?.uid !== user.uid) {
+    limpezaDaConta={uid:user.uid, feita:limparSalas(CONFIGS[PROJECT].projectId,user)};
+  }
+  return limpezaDaConta.feita;
+}
 async function abrirComoMestre(user){
   pendingUser=user;
   if(!(await autorizado(user))){await signOut(auth);pendingUser=null;return renderMasterGate('Esta conta Google não está autorizada a abrir mesas.');}
   if(intencao==='ensaio')return liberarEnsaio();
+  verificarSalas(user);
   await criarSalaBase();
 }
 /* O ensaio passa pela mesma validação e não cria nada: sem documento de sala,
@@ -285,7 +295,7 @@ async function criarSalaBase(){
   try{
     const u=pendingUser||auth.currentUser;if(!u)throw new Error('Login Google não encontrado.');
     code=gerar();for(let i=0;i<8;i++){if(!(await getDoc(roomRef(code))).exists())break;code=gerar()}
-    await setDoc(roomRef(code),{ativa:true,fase:'sala',mestreUid:u.uid,criadaEm:serverTimestamp(),criadaEmMs:Date.now(),modo,ritmo,caseId:CASE_ID});
+    await setDoc(roomRef(code),{...(salaImpostor?{usaIndiceRecados:true}:{}),ativa:true,fase:'sala',mestreUid:u.uid,criadaEm:serverTimestamp(),criadaEmMs:Date.now(),modo,ritmo,caseId:CASE_ID});
     role='master';room={ativa:true,fase:'sala',mestreUid:u.uid,modo,ritmo,caseId:CASE_ID};
     /* Telão não é mais etapa do Abrir mesa: o Mestre segue para o nome;
        a TV entra pela porta Telão do hub com o código. */
@@ -365,6 +375,8 @@ async function entrar(asMaster=false){
       u=auth.currentUser;
       if(!u)u=(await signInAnonymously(auth)).user;
     }
+    if(!asMaster && !u.isAnonymous && u.email && (await verificarSalas(u)).includes(ROOT+'/'+code))
+      return formEntrar('Sala encerrada por inatividade.',false);
     const snap=await getDoc(roomRef(code));if(!snap.exists()||snap.data().ativa!==true)return formEntrar('Sala não encontrada ou encerrada.',asMaster);
     if(snap.data().caseId&&snap.data().caseId!==CASE_ID)return formEntrar('Esse código pertence a outro caso do MOSAICO.',asMaster);
     if(salaImpostor&&snap.data().fase!=='sala'&&!Object.hasOwn(snap.data().oi?.papeis||{},u.uid)){
@@ -400,8 +412,10 @@ async function entrar(asMaster=false){
 /* SUBSTITUIDO 03/10, nos dois onSnapshot abaixo: `else atualizarSalaPersistente();` passou a avisar também
    os ouvintes do jogo (DragonSala.aoMudar). */
 function ouvir(){
+  pararPresenca?.();
+  pararPresenca=manterPresenca(CONFIGS[PROJECT].projectId,auth.currentUser,ROOT,code);
   unsubRoom?.();unsubPlayers?.();
-  unsubRoom=onSnapshot(roomRef(code),s=>{room=s.exists()?s.data():null;if(!room){encerrarPreparo();if(!gameReleased)menu();return;}if(room.fase&&room.fase!=='sala'&&!gameReleased)liberar({code,role,room,players});else if(!gameReleased)renderLobby();else{atualizarSalaPersistente();avisarOuvintes()}});
+  unsubRoom=onSnapshot(roomRef(code),s=>{room=s.exists()?s.data():null;if(!room?.ativa)pararPresenca?.();if(!room){encerrarPreparo();if(!gameReleased)menu();return;}if(room.fase&&room.fase!=='sala'&&!gameReleased)liberar({code,role,room,players});else if(!gameReleased)renderLobby();else{atualizarSalaPersistente();avisarOuvintes()}});
   unsubPlayers=onSnapshot(collection(db,ROOT,code,'jogadores'),s=>{players=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.entrouMs||0)-(b.entrouMs||0));if(!gameReleased)renderLobby();else{atualizarSalaPersistente();avisarOuvintes()}});
 }
 // Verificação opcional na sala. Só o Mestre inicia uma rodada de teste.
@@ -702,6 +716,17 @@ async function chaveRefOI(c,uid){
   const dono=await hashOI(uid),id=await hashOI(JSON.stringify([c.contexto,uid]));
   return doc(c.mensagens,CHAVE_OI+'-'+dono+'-'+id);
 }
+// Registrar apenas o ID no mesmo lote. A limpeza não precisa ler as conversas.
+function gravarRecadoOI(lote,ref,conteudo) {
+  lote.set(ref,conteudo);
+  lote.set(doc(db,ROOT,code,'indiceRecados',ref.id),{criado:serverTimestamp()});
+}
+async function gravarUmRecadoOI(ref,conteudo) {
+  const lote=writeBatch(db);
+  gravarRecadoOI(lote,ref,conteudo);
+  await lote.commit();
+  return ref;
+}
 async function anunciarOI(c){
   exigirOI(vigenteOI(c)&&globalThis.crypto?.subtle&&navigator.onLine!==false);
   const par=await parLocalOI(JSON.stringify([c.contexto,c.uid]));
@@ -712,7 +737,7 @@ async function anunciarOI(c){
   if(!s.exists()){
     exigirOI(vigenteOI(c)&&navigator.onLine!==false);
     try{
-      await setDoc(ref,{de:c.uid,ms:Date.now(),slot:c.eu,para:CHAVE_OI,txt:publica,cap:0});
+      await gravarUmRecadoOI(ref,{de:c.uid,ms:Date.now(),slot:c.eu,para:CHAVE_OI,txt:publica,cap:0});
       return {privada:par.privateKey,publica};
     }catch{
       // Outra aba pode ter registrado a mesma chave durante o primeiro acesso.
@@ -801,7 +826,7 @@ async function enviarMensagemOI(c,dados){
     exigirOI(vigenteOI(c)&&navigator.onLine!==false&&dados.slot===c.eu&&Number.isSafeInteger(dados.cap));
     const cab={de:c.uid,slot:c.eu,ms:Date.now(),cap:dados.cap},corpo=conteudoOI(dados);
     const canal=dados.para;
-    if(canal==='grupo')return await addDoc(c.mensagens,{...cab,para:canal,...corpo});
+    if(canal==='grupo')return await gravarUmRecadoOI(doc(c.mensagens),{...cab,para:canal,...corpo});
     const destinos=destinosOI(c,c.eu,canal);
     if(!destinos.length)return {local:true};
     const lote=writeBatch(db),texto=bytesOI(JSON.stringify(corpo));
@@ -816,8 +841,8 @@ async function enviarMensagemOI(c,dados){
       exigirOI(partes===1||partes===2);
       const m={...cab,para:PRIVADA_OI+'-'+uid,txt:JSON.stringify([destino,canal,base64OI(iv),partes])};
       const cifra=base64OI(await crypto.subtle.encrypt(cifraOI(c,ref.id,m,iv),chave,texto));
-      lote.set(ref,{...m,img:cifra.slice(0,LIMITE_OI)});
-      if(partes===2)lote.set(doc(c.mensagens,ref.id+'-2'),{...cab,para:PARTE_OI+'-'+uid,img:cifra.slice(LIMITE_OI)});
+      gravarRecadoOI(lote,ref,{...m,img:cifra.slice(0,LIMITE_OI)});
+      if(partes===2)gravarRecadoOI(lote,doc(c.mensagens,ref.id+'-2'),{...cab,para:PARTE_OI+'-'+uid,img:cifra.slice(LIMITE_OI)});
       if(!primeiro)primeiro=ref;
     }
     exigirOI(vigenteOI(c)&&navigator.onLine!==false);
@@ -999,6 +1024,8 @@ function retomar(){
     parar();
     try{
       if(!u)return formEntrar('',false);
+      if(!u.isAnonymous && u.email && (await verificarSalas(u)).includes(ROOT+'/'+code))
+        return formEntrar('Sala encerrada por inatividade.',false);
       const [sala,eu]=await Promise.all([getDoc(roomRef(code)),getDoc(playerRef(code,u.uid))]);
       if(!sala.exists()||sala.data().ativa!==true)return formEntrar('Sala não encontrada ou encerrada.',false);
       if(!eu.exists())return formEntrar('',false);

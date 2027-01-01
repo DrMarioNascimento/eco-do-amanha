@@ -112,3 +112,9 @@ Portal Dragon Games: https://dragongames.dev.br/
 ## Realidade aumentada — 25/10/2026
 
 Revisadas as animações das cenas de RA, com relevo nos textos dinâmicos e clima nas cenas externas pertinentes. Consulte [decisões, compatibilidade e verificações](RA-VOLUME-MOVIMENTO.md).
+
+## Limpeza das salas
+
+No próximo acesso do mestre, o jogo verifica as salas criadas pela mesma conta naquele projeto. A remoção exige mais de uma hora sem atividade. A presença de um participante conectado mantém a sala, e a verificação usa o relógio do Firestore. Uma exclusão interrompida continua no próximo acesso. As coleções de usuários e a lista de mestres permanecem intactas.
+
+O Impostor grava a mensagem e seu identificador em um único lote. Para remover uma sala, o mestre consulta o índice de identificadores, sem ler mensagens alheias. Mensagens antigas sem índice exigem limpeza administrativa separada.

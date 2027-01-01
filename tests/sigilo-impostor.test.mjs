@@ -36,7 +36,7 @@ function armazenamento(dados){
 function sala(project='impostor'){
   const registros=new Map();
   let gerado=0;
-  const doc=(_,id='msg'+(++gerado))=>({id});
+  const doc=(_,id='msg'+(++gerado),codigo,grupo,chave)=>grupo==='indiceRecados'?{indice:true,id:chave}:{id};
   const snap=([id,m])=>({id,data:()=>structuredClone(m),exists:()=>m!==undefined});
   function entrar(uid,op={}){
     const auth={currentUser:{uid}},window={},avisos=[],local=op.local||new Map();
@@ -45,6 +45,10 @@ function sala(project='impostor'){
     const rede={onLine:true};
     function gravar(lote){
       if(op.recusar)throw new Error('Gravação recusada');
+      const indices=lote.filter(([ref])=>ref.indice);
+      lote=lote.filter(([ref])=>!ref.indice);
+      assert.deepEqual(indices.map(([r])=>r.id),lote.map(([r])=>r.id));
+      for(const [,registro] of indices)assert.deepEqual(Object.keys(registro),['criado']);
       for(const [{id},m] of lote){
         // Condições relevantes da coleção mensagens.
         assert.equal(m.de,uid);
@@ -60,7 +64,7 @@ function sala(project='impostor'){
       window,navigator:rede,crypto:op.semCrypto?{}:webcrypto,indexedDB:op.semBanco?undefined:armazenamento(local),
       URLSearchParams,location:{search:''},document:{currentScript:{dataset:{project,case:'caso'}}},
       getApps:()=>[],initializeApp:()=>({}),getAuth:()=>auth,getFirestore:()=>({}),
-      TextEncoder,TextDecoder,atob,btoa,collection:()=>({}),doc,
+      TextEncoder,TextDecoder,atob,btoa,collection:()=>({}),doc,serverTimestamp:()=>0,
       waitForPendingWrites:async()=>{buscas.push('lote-confirmado')},
       getDoc:async ref=>{buscas.push(ref.id);return snap([ref.id,registros.get(ref.id)])},
       where:(campo,op,valor)=>{assert.equal(op,'==');return m=>m[campo]===valor},

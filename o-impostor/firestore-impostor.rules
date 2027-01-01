@@ -15,7 +15,7 @@ rules_version = '2';
                                   nome, forma, etapa (último capítulo concluído), resumo (placar)
    · mosaico/{codigo}/mensagens   as frases prontas e os anexos que um humano manda
    · mosaico/{codigo}/eventos     sinais da história (o gesto de um portão feito por um humano)
-   Nada se apaga pelo jogo. */
+   O mestre remove as salas após mais de uma hora sem atividade. */
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -38,12 +38,54 @@ service cloud.firestore {
     match /config/mestres { allow read: if signedIn(); allow write: if false; }
 
     match /mosaico/{id} {
+      // Acesso do mestre. A autorização continua centralizada em config/mestres.
+      function minhasSalas() {
+        return emailMestre() && resource.data.mestreUid == request.auth.uid;
+      }
+      function emLimpeza() {
+        return emailMestre() && mestre(id)
+          && sala(id).ativa == false && sala(id).get('limpezaPorInatividade',null) is timestamp;
+      }
+      function sinalAntigo() {
+        let ref = /databases/$(database)/documents/mosaico/$(id)/sinais/atividade;
+        let hora = duration.value(1,'h');
+        return (!exists(ref) || request.time > get(ref).data.recebido + hora)
+          && (resource.data.get('criadaEm',null) is timestamp
+            ? request.time > resource.data.criadaEm + hora
+            : resource.data.get('criadaEmMs',request.time.toMillis()) < request.time.toMillis() - 3600000);
+      }
+      match /sinais/{pulso} {
+        allow create, update: if pulso == 'atividade' && ativa(id) && dentro(id)
+          && request.resource.data.keys().hasOnly(['recebido']) && request.resource.data.recebido == request.time;
+      }
+      match /{grupoLimpeza}/{registro} {
+        allow list: if grupoLimpeza in ['jogadores','eventos','telao','sinais'] && request.query.limit <= 25
+          && mestre(id) && emailMestre();
+        allow delete: if grupoLimpeza in ['jogadores','eventos','telao','sinais'] && emLimpeza();
+      }
+
+      // Índice sem conteúdo, remetente ou destinatário. Não abre a caixa privada de ninguém.
+      match /indiceRecados/{registro} {
+        allow create: if ativa(id) && jogador(id) && request.resource.data.keys().hasOnly(['criado'])
+          && request.resource.data.criado == request.time
+          && getAfter(/databases/$(database)/documents/mosaico/$(id)/mensagens/$(registro)).data.de == request.auth.uid;
+        allow list: if mestre(id) && emailMestre() && request.query.limit <= 25;
+        allow delete: if emLimpeza();
+      }
+      match /mensagens/{registro} {
+        allow delete: if emLimpeza();
+      }
+
       allow get: if signedIn();
-      allow list: if false;
-      allow create: if emailMestre() && request.resource.data.mestreUid == request.auth.uid
+      allow list: if minhasSalas() && request.query.limit <= 25;
+      allow create: if !('limpezaPorInatividade' in request.resource.data) && emailMestre() && request.resource.data.mestreUid == request.auth.uid
         && request.resource.data.ativa == true && request.resource.data.fase == 'sala';
-      allow update: if mestre(id) && request.resource.data.mestreUid == resource.data.mestreUid;
-      allow delete: if false;
+      allow update: if (!('limpezaPorInatividade' in resource.data)
+          && !('limpezaPorInatividade' in request.resource.data) && (mestre(id) && request.resource.data.mestreUid == resource.data.mestreUid))
+        || (minhasSalas() && sinalAntigo() && request.resource.data.ativa == false
+          && request.resource.data.limpezaPorInatividade == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ativa','limpezaPorInatividade']));
+      allow delete: if minhasSalas() && resource.data.ativa == false && resource.data.limpezaPorInatividade is timestamp;
 
       match /jogadores/{uid} {
         allow read: if dentro(id);
@@ -134,6 +176,7 @@ service cloud.firestore {
         // Rejeita os formatos antigos de privado (número ou 'serv' em para).
         // A validação criptográfica do conteúdo cifrado cabe aos dispositivos.
         allow create: if participante() && base(request.resource.data)
+          && (!sala(id).get('usaIndiceRecados',false) || existsAfter(/databases/$(database)/documents/mosaico/$(id)/indiceRecados/$(msg)))
           && (grupo(request.resource.data) || chave(request.resource.data)
             || privada(request.resource.data) || segundaParte(request.resource.data));
         allow update, delete: if false;
